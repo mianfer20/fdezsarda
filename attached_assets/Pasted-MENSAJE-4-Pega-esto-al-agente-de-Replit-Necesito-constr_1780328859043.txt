@@ -1,0 +1,144 @@
+MENSAJE 4 — Pega esto al agente de Replit:
+
+Necesito construir el módulo de Cuentas Personales completo, incluyendo cuentas bancarias, activos manuales e inversiones inmobiliarias. Hazlo en este orden: primero base de datos, luego backend, luego frontend. Confirma cada fase antes de pasar a la siguiente.
+
+1. BASE DE DATOS — nuevas tablas:
+
+sql
+CREATE TABLE IF NOT EXISTS accounts (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(200) NOT NULL,
+  type VARCHAR(20) CHECK (type IN ('corriente','bolsa','efectivo','inmueble')) NOT NULL,
+  bank VARCHAR(100),
+  iban VARCHAR(34),
+  holder VARCHAR(200),
+  manual BOOLEAN DEFAULT FALSE,
+  current_balance NUMERIC(14,2) DEFAULT 0,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS transactions (
+  id SERIAL PRIMARY KEY,
+  account_id INTEGER REFERENCES accounts(id) ON DELETE CASCADE,
+  operation_date DATE NOT NULL,
+  value_date DATE,
+  concept TEXT NOT NULL,
+  amount NUMERIC(12,2) NOT NULL,
+  balance NUMERIC(14,2),
+  type VARCHAR(10) CHECK (type IN ('ingreso','gasto')),
+  category VARCHAR(100),
+  needs_review BOOLEAN DEFAULT FALSE,
+  month VARCHAR(7),
+  reference1 VARCHAR(200),
+  reference2 VARCHAR(200),
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS transaction_categories (
+  id SERIAL PRIMARY KEY,
+  group_name VARCHAR(100) NOT NULL,
+  category VARCHAR(100) NOT NULL UNIQUE
+);
+
+INSERT INTO accounts (name, type, bank, iban, holder, manual, current_balance) VALUES
+  ('Santander Ana', 'corriente', 'Santander', 'ES4700490953352110019491', 'Ana Sarda Manuel de Villena', false, 0),
+  ('Santander Miguel Ángel', 'corriente', 'Santander', 'ES8700490611452210675597', 'Miguel Ángel Fernández Sánchez-Largo', false, 0),
+  ('Sabadell Miguel Ángel', 'corriente', 'Sabadell', 'ES2100812801220006750290', 'Miguel Ángel Fernández Sánchez-Largo', false, 0),
+  ('Bolsa', 'bolsa', NULL, NULL, 'Miguel Ángel Fernández Sánchez-Largo', true, 0),
+  ('Efectivo', 'efectivo', NULL, NULL, 'Miguel Ángel Fernández Sánchez-Largo', true, 0),
+  ('Granada', 'inmueble', NULL, NULL, 'Miguel Ángel Fernández Sánchez-Largo', true, 9700),
+  ('Ciempozuelos', 'inmueble', NULL, NULL, 'Miguel Ángel Fernández Sánchez-Largo', true, 3300),
+  ('Jávea', 'inmueble', NULL, NULL, 'Miguel Ángel Fernández Sánchez-Largo', true, 46000),
+  ('EXINP', 'inmueble', NULL, NULL, 'Miguel Ángel Fernández Sánchez-Largo', true, 85000)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO transaction_categories (group_name, category) VALUES
+  ('Ingresos', 'Nómina'),
+  ('Ingresos', 'Alquiler cobrado — Cantalapiedra'),
+  ('Ingresos', 'Alquiler cobrado — Plaza Jazmín'),
+  ('Ingresos', 'Alquiler cobrado — República Argentina'),
+  ('Ingresos', 'Bizum recibido'),
+  ('Ingresos', 'Rendimientos / intereses'),
+  ('Ingresos', 'Otros ingresos'),
+  ('Hogar y vivienda', 'Comunidad de propietarios'),
+  ('Hogar y vivienda', 'Suministros — Bravo Murillo'),
+  ('Hogar y vivienda', 'Suministros — Cantalapiedra'),
+  ('Hogar y vivienda', 'Suministros — Plaza Jazmín'),
+  ('Hogar y vivienda', 'Suministros — República Argentina'),
+  ('Hogar y vivienda', 'Telecomunicaciones'),
+  ('Hogar y vivienda', 'Seguros hogar/vehículo'),
+  ('Hogar y vivienda', 'Impuestos y tasas'),
+  ('Personal y familia', 'Alimentación y supermercado'),
+  ('Personal y familia', 'Salud y farmacia'),
+  ('Personal y familia', 'Educación / colegios'),
+  ('Personal y familia', 'Ocio y entretenimiento'),
+  ('Personal y familia', 'Viajes y vacaciones'),
+  ('Personal y familia', 'Ropa y compras'),
+  ('Personal y familia', 'Bizum enviado'),
+  ('Personal y familia', 'Restaurantes y cafés'),
+  ('Personal de hogar', 'Nómina empleado/a hogar'),
+  ('Personal de hogar', 'Seguridad Social empleado/a'),
+  ('Inversión y finanzas', 'Tarjeta de crédito (liquidación)'),
+  ('Inversión y finanzas', 'Transferencias entre cuentas propias'),
+  ('Inversión y finanzas', 'EXINP / inversiones'),
+  ('Inversión y finanzas', 'Préstamos y devoluciones'),
+  ('Suscripciones', 'Gimnasio Deportivo Cuatro'),
+  ('Suscripciones', 'Otras suscripciones'),
+  ('Otros', 'Donaciones / regalos'),
+  ('Otros', 'Sin clasificar')
+ON CONFLICT DO NOTHING;
+2. BACKEND — rutas:
+
+GET /api/accounts — lista todas las cuentas con su saldo actual y tipo
+
+PATCH /api/accounts/:id/balance — actualiza saldo de cuentas manuales (Bolsa, Efectivo, Inmuebles)
+
+GET /api/accounts/:id/transactions — lista transacciones de una cuenta. Filtros opcionales: ?month=2026-05&category=xxx&needs_review=true
+
+POST /api/accounts/:id/upload — sube extracto XLS y lo parsea. Lógica:
+
+Recibir fichero con multer
+Convertir a CSV ejecutando: libreoffice --headless --convert-to csv --outdir /tmp archivo.xls
+Detectar formato por account.bank:
+Santander: buscar fila cabecera que empiece por "FECHA OPERACIÓN". Columnas: fecha_operacion[0], fecha_valor[1], concepto[2], importe[3], saldo[4]. Decimal con coma.
+Sabadell: buscar fila cabecera que empiece por "F. Operativa". Columnas: fecha_operacion[0], concepto[1], fecha_valor[2], importe[3], saldo[4]. Decimal con punto.
+Para cada fila: type = amount > 0 ? 'ingreso' : 'gasto', month = YYYY-MM, needs_review = true siempre en la primera carga
+Actualizar accounts.current_balance con el saldo de la primera fila del extracto
+No insertar duplicados: comprobar si ya existe misma combinación de account_id + operation_date + concept + amount
+PATCH /api/transactions/:id — actualiza category y/o needs_review de una transacción
+
+POST /api/transactions/classify-ai — recibe un array de transacciones sin categoría y devuelve cada una con la categoría sugerida y un campo confidence ('alta','media','baja'). Las de confianza alta se guardan directamente con needs_review = false. Las de confianza media o baja se guardan con needs_review = true. Usar la API de Anthropic con el listado de categorías disponibles y el historial de transacciones ya clasificadas manualmente como contexto.
+
+GET /api/transactions/summary — resumen mensual con ingresos totales, gastos totales y desglose por categoría. Parámetros opcionales: ?month=2026-05&account_id=1
+
+GET /api/transactions/pending-review — todas las transacciones con needs_review = true
+
+GET /api/transaction-categories — lista todas las categorías agrupadas por grupo
+
+GET /api/patrimony — devuelve el balance patrimonial global: suma de current_balance de todas las cuentas, desglosado por tipo (corriente, bolsa, efectivo, inmueble) y total global
+
+3. FRONTEND — vista Cuentas Personales con 3 pestañas:
+
+Pestaña 1 — Patrimonio:
+
+Tarjeta grande con el total patrimonial global
+Sección "Cuentas bancarias": Santander Ana, Santander Miguel Ángel, Sabadell Miguel Ángel — cada una con saldo actual y botón "Subir extracto XLS"
+Sección "Otros activos": Bolsa, Efectivo — cada uno con saldo actual y botón "Actualizar"
+Sección "Inmuebles": Granada, Ciempozuelos, Jávea, EXINP — cada uno con valor actual y botón "Actualizar"
+Pestaña 2 — Movimientos:
+
+Selector de cuenta y selector de mes
+Contador de transacciones pendientes de revisar (badge rojo)
+Tabla de transacciones: Fecha | Concepto | Importe (verde/rojo) | Categoría | Estado
+Las filas con needs_review = true aparecen en amarillo con selector de categoría inline y botón "Confirmar"
+Botón "Clasificar con IA" que llama al endpoint classify-ai con todas las transacciones sin categoría del mes seleccionado
+Pestaña 3 — Estadísticas:
+
+Selector de mes y cuenta (o "Todas")
+Gráfico de barras: ingresos vs gastos últimos 6 meses
+Tabla de desglose por categoría del mes seleccionado con importe y porcentaje sobre el total
+Confirma la fase de base de datos primero y espera mi ok antes de continuar con el backend.
+
+Pégalo y dime qué responde.
+
+
