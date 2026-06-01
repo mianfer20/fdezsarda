@@ -395,6 +395,21 @@ export type UploadAccountExtractBody = {
   file?: Blob;
 };
 
+export type ListAllAccountTransactionsParams = {
+month?: string;
+account_id?: number;
+type?: ListAllAccountTransactionsType;
+category?: string;
+};
+
+export type ListAllAccountTransactionsType = typeof ListAllAccountTransactionsType[keyof typeof ListAllAccountTransactionsType];
+
+
+export const ListAllAccountTransactionsType = {
+  ingreso: 'ingreso',
+  gasto: 'gasto',
+} as const;
+
 export type GetAccountTransactionsSummaryParams = {
 month?: string;
 account_id?: number;

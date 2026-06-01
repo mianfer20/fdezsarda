@@ -696,6 +696,43 @@ paths:
         "404":
           description: Not found
 
+  /account-transactions:
+    get:
+      operationId: listAllAccountTransactions
+      tags: [accounts]
+      summary: List transactions across all accounts with optional filters
+      parameters:
+        - name: month
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: account_id
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [ingreso, gasto]
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AccountTransaction"
+
   /account-transactions/{id}:
     patch:
       operationId: updateAccountTransaction

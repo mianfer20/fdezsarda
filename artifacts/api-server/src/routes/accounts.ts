@@ -233,6 +233,26 @@ router.post("/accounts/:id/upload", upload.single("file"), async (req, res): Pro
   res.json({ inserted, skipped, month: firstMonth ?? "" });
 });
 
+// ─── GET /api/account-transactions ──────────────────────────────────────────
+router.get("/account-transactions", async (req, res): Promise<void> => {
+  const { month, account_id, type, category } = req.query as Record<string, string>;
+
+  const conditions = [
+    ...(month ? [eq(accountTransactionsTable.month, month)] : []),
+    ...(account_id ? [eq(accountTransactionsTable.accountId, Number(account_id))] : []),
+    ...(type ? [eq(accountTransactionsTable.type, type as "ingreso" | "gasto")] : []),
+    ...(category ? [eq(accountTransactionsTable.category, category)] : []),
+  ];
+
+  const txs = await db.select()
+    .from(accountTransactionsTable)
+    .where(conditions.length ? and(...conditions) : undefined)
+    .orderBy(desc(accountTransactionsTable.operationDate), desc(accountTransactionsTable.id))
+    .limit(500);
+
+  res.json(txs.map(serializeTx));
+});
+
 // ─── PATCH /api/account-transactions/:id ────────────────────────────────────
 router.patch("/account-transactions/:id", async (req, res): Promise<void> => {
   const id = Number(req.params.id);

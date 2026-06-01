@@ -537,6 +537,35 @@ export const UploadAccountExtractResponse = zod.object({
 
 
 /**
+ * @summary List transactions across all accounts with optional filters
+ */
+export const ListAllAccountTransactionsQueryParams = zod.object({
+  "month": zod.coerce.string().optional(),
+  "account_id": zod.coerce.number().optional(),
+  "type": zod.enum(['ingreso', 'gasto']).optional(),
+  "category": zod.coerce.string().optional()
+})
+
+export const ListAllAccountTransactionsResponseItem = zod.object({
+  "id": zod.number(),
+  "accountId": zod.number(),
+  "operationDate": zod.coerce.date(),
+  "valueDate": zod.coerce.date().nullish(),
+  "concept": zod.string(),
+  "amount": zod.number(),
+  "balance": zod.number().nullish(),
+  "type": zod.union([zod.literal('ingreso'),zod.literal('gasto'),zod.literal(null)]).nullish(),
+  "category": zod.string().nullish(),
+  "needsReview": zod.boolean().optional(),
+  "month": zod.string().nullish(),
+  "reference1": zod.string().nullish(),
+  "reference2": zod.string().nullish(),
+  "createdAt": zod.coerce.date()
+})
+export const ListAllAccountTransactionsResponse = zod.array(ListAllAccountTransactionsResponseItem)
+
+
+/**
  * @summary Update category and/or needs_review of a transaction
  */
 export const UpdateAccountTransactionParams = zod.object({

@@ -3,14 +3,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   useGetPatrimony,
   useUpdateAccountBalance,
-  useListAccountTransactions,
-  useUploadAccountExtract,
+  useListAllAccountTransactions,
   useUpdateAccountTransaction,
   useGetAccountTransactionsSummary,
   useListTransactionCategories,
   useClassifyTransactionsAI,
   getGetPatrimonyQueryKey,
-  getListAccountTransactionsQueryKey,
+  getListAllAccountTransactionsQueryKey,
   getGetAccountTransactionsSummaryQueryKey,
 } from "@workspace/api-client-react";
 import { formatCurrency, formatDate, formatMonth } from "@/lib/format";
@@ -225,107 +224,182 @@ function PatrimonioTab({ accounts, patrimony, onBalanceSaved, onUploadDone }: {
 function MovimientosTab({ accounts }: { accounts: Account[] }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const prevMonth = (() => { const d = new Date(); d.setMonth(d.getMonth() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; })();
-  const [accountId, setAccountId] = useState<number>(0);
+  const prevMonth = (() => {
+    const d = new Date(); d.setMonth(d.getMonth() - 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  })();
+
   const [month, setMonth] = useState(prevMonth);
-  const [onlyReview, setOnlyReview] = useState(false);
+  const [filterAccount, setFilterAccount] = useState<string>("all");
+  const [filterType, setFilterType] = useState<string>("all");
+  const [filterCategory, setFilterCategory] = useState<string>("all");
   const months = lastMonths();
 
-  // Set initial account once accounts are loaded (patrimony may still be loading on first render)
-  useEffect(() => {
-    if (accounts.length > 0 && accountId === 0) {
-      setAccountId(accounts[0].id);
-    }
-  }, [accounts, accountId]);
-
-  const { data: txs, isLoading } = useListAccountTransactions(
-    accountId,
-    { month, ...(onlyReview ? { needs_review: true } : {}) },
-    { query: { queryKey: getListAccountTransactionsQueryKey(accountId, { month }), enabled: accountId > 0 } }
-  );
   const { data: categories } = useListTransactionCategories();
+  const allCategories = (categories as CategoryGroup[] | undefined)?.flatMap(g => g.categories) ?? [];
+
+  // Build query params — only include defined filters
+  const queryParams = {
+    month,
+    ...(filterAccount !== "all" ? { account_id: Number(filterAccount) } : {}),
+    ...(filterType !== "all" ? { type: filterType as "ingreso" | "gasto" } : {}),
+    ...(filterCategory !== "all" ? { category: filterCategory } : {}),
+  };
+
+  const { data: txs, isLoading } = useListAllAccountTransactions(queryParams, {
+    query: { queryKey: getListAllAccountTransactionsQueryKey(queryParams) },
+  });
+
   const updateTx = useUpdateAccountTransaction();
   const classifyAI = useClassifyTransactionsAI();
 
-  const pendingCount = txs?.filter(t => t.needsReview).length ?? 0;
+  // Build account name lookup map
+  const accountMap = new Map(accounts.map(a => [a.id, a.name]));
+
+  // Compute summary totals from visible transactions
+  const visibleTxs = txs ?? [];
+  const totalIngreso = visibleTxs.filter(t => t.amount >= 0).reduce((s, t) => s + t.amount, 0);
+  const totalGasto = visibleTxs.filter(t => t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
+  const pendingCount = visibleTxs.filter(t => t.needsReview).length;
+
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: getListAllAccountTransactionsQueryKey(queryParams) });
 
   const handleUpdate = (id: number, patch: { category?: string; needsReview?: boolean }) => {
-    updateTx.mutate({ id, data: patch }, {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: getListAccountTransactionsQueryKey(accountId, { month }) });
-      },
-    });
+    updateTx.mutate({ id, data: patch }, { onSuccess: invalidate });
   };
 
   const handleClassifyAI = () => {
-    classifyAI.mutate(
-      { data: { month, ...(accountId ? { account_id: accountId } : {}) } },
-      {
-        onSuccess: (result) => {
-          queryClient.invalidateQueries({ queryKey: getListAccountTransactionsQueryKey(accountId, { month }) });
-          toast({
-            title: "Clasificación IA completada",
-            description: `${result.savedDirect} categorizadas con confianza alta, ${result.markedReview} para revisar, ${result.skipped} omitidas.`,
-          });
-        },
-        onError: () => toast({ title: "Error en clasificación IA", variant: "destructive" }),
-      }
-    );
+    const aiParams = {
+      month,
+      ...(filterAccount !== "all" ? { account_id: Number(filterAccount) } : {}),
+    };
+    classifyAI.mutate({ data: aiParams }, {
+      onSuccess: (result) => {
+        invalidate();
+        toast({
+          title: "Clasificación IA completada",
+          description: `${result.savedDirect} automáticas · ${result.markedReview} para revisar · ${result.skipped} omitidas`,
+        });
+      },
+      onError: () => toast({ title: "Error en clasificación IA", variant: "destructive" }),
+    });
   };
 
   return (
     <div className="space-y-4">
-      {/* Filters */}
-      <div className="flex flex-wrap gap-3 items-center">
-        <Select value={String(accountId)} onValueChange={v => setAccountId(Number(v))}>
-          <SelectTrigger className="w-52"><SelectValue placeholder="Cuenta" /></SelectTrigger>
-          <SelectContent>
-            {accounts.map(a => <SelectItem key={a.id} value={String(a.id)}>{a.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
+      {/* Summary cards */}
+      <div className="grid gap-3 grid-cols-3">
+        <Card className="py-3">
+          <CardContent className="px-4 py-0">
+            <p className="text-xs text-muted-foreground">Ingresos</p>
+            <p className="text-xl font-bold text-green-600">{formatCurrency(totalIngreso)}</p>
+          </CardContent>
+        </Card>
+        <Card className="py-3">
+          <CardContent className="px-4 py-0">
+            <p className="text-xs text-muted-foreground">Gastos</p>
+            <p className="text-xl font-bold text-destructive">{formatCurrency(totalGasto)}</p>
+          </CardContent>
+        </Card>
+        <Card className="py-3">
+          <CardContent className="px-4 py-0">
+            <p className="text-xs text-muted-foreground">Balance</p>
+            <p className={`text-xl font-bold ${totalIngreso - totalGasto >= 0 ? "text-green-600" : "text-destructive"}`}>
+              {formatCurrency(totalIngreso - totalGasto)}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Filters row */}
+      <div className="flex flex-wrap gap-2 items-center">
+        {/* Month */}
         <Select value={month} onValueChange={setMonth}>
-          <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-36 h-8 text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>
             {months.map(m => <SelectItem key={m} value={m}>{formatMonth(m)}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Button variant={onlyReview ? "default" : "outline"} size="sm" onClick={() => setOnlyReview(!onlyReview)}>
-          <AlertCircle className="mr-2 h-4 w-4" />
-          Pendientes
-          {pendingCount > 0 && (
-            <Badge className="ml-2 h-5 px-1.5 bg-red-500 text-white text-xs">{pendingCount}</Badge>
-          )}
-        </Button>
-        <Button variant="outline" size="sm" disabled={classifyAI.isPending} onClick={handleClassifyAI}>
+
+        {/* Account */}
+        <Select value={filterAccount} onValueChange={setFilterAccount}>
+          <SelectTrigger className="w-48 h-8 text-sm"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todas las cuentas</SelectItem>
+            {accounts.filter(a => a.type !== "bolsa" && a.type !== "efectivo" && a.type !== "inmueble").map(a =>
+              <SelectItem key={a.id} value={String(a.id)}>{a.name}</SelectItem>
+            )}
+          </SelectContent>
+        </Select>
+
+        {/* Type */}
+        <Select value={filterType} onValueChange={setFilterType}>
+          <SelectTrigger className="w-32 h-8 text-sm"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos los tipos</SelectItem>
+            <SelectItem value="ingreso">Ingresos</SelectItem>
+            <SelectItem value="gasto">Gastos</SelectItem>
+          </SelectContent>
+        </Select>
+
+        {/* Category */}
+        <Select value={filterCategory} onValueChange={setFilterCategory}>
+          <SelectTrigger className="w-48 h-8 text-sm"><SelectValue /></SelectTrigger>
+          <SelectContent className="max-h-64">
+            <SelectItem value="all">Todas las categorías</SelectItem>
+            {(categories as CategoryGroup[] | undefined)?.map(g => (
+              <div key={g.groupName}>
+                <div className="px-2 py-1 text-xs font-semibold text-muted-foreground bg-muted/50">{g.groupName}</div>
+                {g.categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+              </div>
+            ))}
+          </SelectContent>
+        </Select>
+
+        {/* Spacer + AI button */}
+        <div className="flex-1" />
+        {pendingCount > 0 && (
+          <Badge variant="outline" className="border-amber-400 text-amber-600 text-xs">
+            <AlertCircle className="mr-1 h-3 w-3" />{pendingCount} pendientes
+          </Badge>
+        )}
+        <Button variant="outline" size="sm" className="h-8" disabled={classifyAI.isPending} onClick={handleClassifyAI}>
           {classifyAI.isPending
-            ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-            : <Sparkles className="mr-2 h-4 w-4" />}
+            ? <RefreshCw className="mr-2 h-3.5 w-3.5 animate-spin" />
+            : <Sparkles className="mr-2 h-3.5 w-3.5" />}
           {classifyAI.isPending ? "Clasificando…" : "Clasificar con IA"}
         </Button>
       </div>
 
-      <Card>
+      {/* Transactions table */}
+      <Card className="overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead className="w-24">Fecha</TableHead>
+              <TableHead className="w-36">Cuenta</TableHead>
               <TableHead>Concepto</TableHead>
+              <TableHead className="w-44">Categoría</TableHead>
               <TableHead className="w-28 text-right">Importe</TableHead>
-              <TableHead className="w-52">Categoría</TableHead>
               <TableHead className="w-20 text-center">Estado</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
-              <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">Cargando…</TableCell></TableRow>
-            ) : !txs || txs.length === 0 ? (
-              <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">Sin transacciones para este mes.</TableCell></TableRow>
-            ) : txs.map(tx => (
-              <TableRow key={tx.id} className={tx.needsReview ? "bg-amber-50/70 hover:bg-amber-50" : ""}>
-                <TableCell className="text-xs whitespace-nowrap text-muted-foreground">{formatDate(tx.operationDate)}</TableCell>
-                <TableCell className="text-sm max-w-xs truncate" title={tx.concept}>{tx.concept}</TableCell>
-                <TableCell className={`text-right font-medium text-sm ${tx.amount >= 0 ? "text-green-600" : "text-destructive"}`}>
-                  {formatCurrency(tx.amount)}
+              <TableRow><TableCell colSpan={6} className="text-center py-10 text-muted-foreground">Cargando…</TableCell></TableRow>
+            ) : visibleTxs.length === 0 ? (
+              <TableRow><TableCell colSpan={6} className="text-center py-10 text-muted-foreground">Sin transacciones con los filtros aplicados.</TableCell></TableRow>
+            ) : visibleTxs.map(tx => (
+              <TableRow key={tx.id} className={tx.needsReview ? "bg-amber-50/60 hover:bg-amber-50" : ""}>
+                <TableCell className="text-xs whitespace-nowrap text-muted-foreground">
+                  {formatDate(tx.operationDate)}
+                </TableCell>
+                <TableCell className="text-xs text-muted-foreground truncate max-w-[140px]" title={accountMap.get(tx.accountId) ?? ""}>
+                  {accountMap.get(tx.accountId) ?? "—"}
+                </TableCell>
+                <TableCell className="text-sm truncate max-w-xs" title={tx.concept}>
+                  {tx.concept}
                 </TableCell>
                 <TableCell>
                   <Select
@@ -346,10 +420,13 @@ function MovimientosTab({ accounts }: { accounts: Account[] }) {
                     </SelectContent>
                   </Select>
                 </TableCell>
+                <TableCell className={`text-right font-semibold text-sm ${tx.amount >= 0 ? "text-green-600" : "text-destructive"}`}>
+                  {formatCurrency(tx.amount)}
+                </TableCell>
                 <TableCell className="text-center">
                   {tx.needsReview ? (
                     <Button variant="ghost" size="icon" className="h-7 w-7 text-amber-500 hover:text-green-600"
-                      title="Marcar como revisada"
+                      title="Confirmar — marcar como revisada"
                       onClick={() => handleUpdate(tx.id, { needsReview: false })}>
                       <AlertCircle className="h-4 w-4" />
                     </Button>

@@ -5,7 +5,6 @@ import {
   FolderOpen, 
   CreditCard, 
   CalendarDays, 
-  ArrowRightLeft,
   Landmark,
   Menu
 } from "lucide-react";
@@ -24,7 +23,6 @@ export function Layout({ children }: LayoutProps) {
     { name: "Módulos", href: "/modulos", icon: FolderOpen },
     { name: "Deudas", href: "/deudas", icon: CreditCard },
     { name: "Próximos Pagos", href: "/pagos", icon: CalendarDays },
-    { name: "Movimientos", href: "/movimientos", icon: ArrowRightLeft },
     { name: "Cuentas", href: "/cuentas", icon: Landmark },
   ];
 
