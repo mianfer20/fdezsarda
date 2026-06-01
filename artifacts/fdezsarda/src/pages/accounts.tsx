@@ -236,8 +236,6 @@ function MovimientosTab({ accounts }: { accounts: Account[] }) {
   const months = lastMonths();
 
   const { data: categories } = useListTransactionCategories();
-  const allCategories = (categories as CategoryGroup[] | undefined)?.flatMap(g => g.categories) ?? [];
-
   // Build query params — only include defined filters
   const queryParams = {
     month,
@@ -322,12 +320,14 @@ function MovimientosTab({ accounts }: { accounts: Account[] }) {
           </SelectContent>
         </Select>
 
-        {/* Account */}
+        {/* Account — only corriente bank accounts */}
         <Select value={filterAccount} onValueChange={setFilterAccount}>
-          <SelectTrigger className="w-48 h-8 text-sm"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-52 h-8 text-sm">
+            <SelectValue placeholder="Todas las cuentas" />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todas las cuentas</SelectItem>
-            {accounts.filter(a => a.type !== "bolsa" && a.type !== "efectivo" && a.type !== "inmueble").map(a =>
+            {accounts.filter(a => a.type === "corriente").map(a =>
               <SelectItem key={a.id} value={String(a.id)}>{a.name}</SelectItem>
             )}
           </SelectContent>
