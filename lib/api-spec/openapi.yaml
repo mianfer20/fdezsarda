@@ -3,20 +3,34 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: fdezsarda personal management API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: modules
+    description: Module operations
+  - name: folders
+    description: Folder operations
+  - name: documents
+    description: Document operations
+  - name: debts
+    description: Debt tracking
+  - name: moneytopay
+    description: Money to pay tracking
+  - name: bank-transactions
+    description: Bank transaction tracking
+  - name: dashboard
+    description: Dashboard summaries
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +38,909 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # Modules
+  /modules:
+    get:
+      operationId: listModules
+      tags: [modules]
+      summary: List all modules
+      responses:
+        "200":
+          description: List of modules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Module"
+
+  /modules/{slug}:
+    get:
+      operationId: getModule
+      tags: [modules]
+      summary: Get a module by slug
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Module found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Module"
+        "404":
+          description: Not found
+
+  # Folders
+  /folders:
+    get:
+      operationId: listFolders
+      tags: [folders]
+      summary: List folders
+      parameters:
+        - name: moduleSlug
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: parentId
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: List of folders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Folder"
+    post:
+      operationId: createFolder
+      tags: [folders]
+      summary: Create a folder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FolderInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Folder"
+
+  /folders/{id}:
+    get:
+      operationId: getFolder
+      tags: [folders]
+      summary: Get folder by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Folder
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Folder"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateFolder
+      tags: [folders]
+      summary: Update a folder
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FolderUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Folder"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteFolder
+      tags: [folders]
+      summary: Delete a folder
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  # Documents
+  /documents:
+    get:
+      operationId: listDocuments
+      tags: [documents]
+      summary: List documents
+      parameters:
+        - name: folderId
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+        - name: moduleSlug
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Document"
+
+  /documents/{id}:
+    get:
+      operationId: getDocument
+      tags: [documents]
+      summary: Get document metadata
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteDocument
+      tags: [documents]
+      summary: Delete a document
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  # Debts
+  /debts:
+    get:
+      operationId: listDebts
+      tags: [debts]
+      summary: List all debts
+      responses:
+        "200":
+          description: List of debts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Debt"
+    post:
+      operationId: createDebt
+      tags: [debts]
+      summary: Create a debt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DebtInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Debt"
+
+  /debts/summary:
+    get:
+      operationId: getDebtsSummary
+      tags: [debts]
+      summary: Get debts summary (total original, total current, count)
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DebtsSummary"
+
+  /debts/{id}:
+    get:
+      operationId: getDebt
+      tags: [debts]
+      summary: Get a debt
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Debt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Debt"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateDebt
+      tags: [debts]
+      summary: Update a debt
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DebtUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Debt"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteDebt
+      tags: [debts]
+      summary: Delete a debt
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /debts/{id}/payment:
+    patch:
+      operationId: recordDebtPayment
+      tags: [debts]
+      summary: Record a payment on a debt (reduces current_amount)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DebtPaymentInput"
+      responses:
+        "200":
+          description: Updated debt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Debt"
+        "404":
+          description: Not found
+
+  # MoneyToPay
+  /moneytopay:
+    get:
+      operationId: listMoneyToPay
+      tags: [moneytopay]
+      summary: List upcoming payments
+      responses:
+        "200":
+          description: List of payments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MoneyToPay"
+    post:
+      operationId: createMoneyToPay
+      tags: [moneytopay]
+      summary: Create a payment entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MoneyToPayInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MoneyToPay"
+
+  /moneytopay/summary:
+    get:
+      operationId: getMoneyToPaySummary
+      tags: [moneytopay]
+      summary: Get upcoming payments summary (total, count)
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MoneyToPaySummary"
+
+  /moneytopay/{id}:
+    get:
+      operationId: getMoneyToPay
+      tags: [moneytopay]
+      summary: Get a payment entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Payment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MoneyToPay"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateMoneyToPay
+      tags: [moneytopay]
+      summary: Update a payment entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MoneyToPayUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MoneyToPay"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteMoneyToPay
+      tags: [moneytopay]
+      summary: Delete a payment entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  # Bank Transactions
+  /bank-transactions:
+    get:
+      operationId: listBankTransactions
+      tags: [bank-transactions]
+      summary: List bank transactions
+      parameters:
+        - name: month
+          in: query
+          required: false
+          schema:
+            type: string
+            description: "YYYY-MM format"
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [ingreso, gasto]
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BankTransaction"
+    post:
+      operationId: createBankTransaction
+      tags: [bank-transactions]
+      summary: Create a bank transaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BankTransactionInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BankTransaction"
+
+  /bank-transactions/summary:
+    get:
+      operationId: getBankTransactionsSummary
+      tags: [bank-transactions]
+      summary: Get monthly summary (total income, total expenses, balance, by category)
+      parameters:
+        - name: month
+          in: query
+          required: false
+          schema:
+            type: string
+            description: "YYYY-MM format"
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BankTransactionsSummary"
+
+  /bank-transactions/{id}:
+    get:
+      operationId: getBankTransaction
+      tags: [bank-transactions]
+      summary: Get a bank transaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BankTransaction"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateBankTransaction
+      tags: [bank-transactions]
+      summary: Update a bank transaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BankTransactionUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BankTransaction"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteBankTransaction
+      tags: [bank-transactions]
+      summary: Delete a bank transaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  # Dashboard
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get full dashboard summary
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    Module:
+      type: object
+      required: [id, name, slug]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        icon:
+          type: ["string", "null"]
+
+    Folder:
+      type: object
+      required: [id, name, createdAt]
+      properties:
+        id:
+          type: integer
+        moduleSlug:
+          type: ["string", "null"]
+        name:
+          type: string
+        parentId:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    FolderInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        moduleSlug:
+          type: string
+        parentId:
+          type: ["integer", "null"]
+
+    FolderUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        parentId:
+          type: ["integer", "null"]
+
+    Document:
+      type: object
+      required: [id, name, uploadedAt]
+      properties:
+        id:
+          type: integer
+        folderId:
+          type: ["integer", "null"]
+        moduleSlug:
+          type: ["string", "null"]
+        name:
+          type: string
+        originalFilename:
+          type: ["string", "null"]
+        mimetype:
+          type: ["string", "null"]
+        filesize:
+          type: ["integer", "null"]
+        uploadedAt:
+          type: string
+          format: date-time
+
+    Debt:
+      type: object
+      required: [id, debtorName, originalAmount, currentAmount, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        debtorName:
+          type: string
+        description:
+          type: ["string", "null"]
+        originalAmount:
+          type: number
+        currentAmount:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    DebtInput:
+      type: object
+      required: [debtorName, originalAmount, currentAmount]
+      properties:
+        debtorName:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        originalAmount:
+          type: number
+        currentAmount:
+          type: number
+
+    DebtUpdate:
+      type: object
+      properties:
+        debtorName:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        currentAmount:
+          type: number
+
+    DebtPaymentInput:
+      type: object
+      required: [amount]
+      properties:
+        amount:
+          type: number
+          description: Amount to subtract from current_amount
+
+    DebtsSummary:
+      type: object
+      required: [totalOriginal, totalCurrent, count]
+      properties:
+        totalOriginal:
+          type: number
+        totalCurrent:
+          type: number
+        count:
+          type: integer
+
+    MoneyToPay:
+      type: object
+      required: [id, description, amount, date, createdAt]
+      properties:
+        id:
+          type: integer
+        description:
+          type: string
+        amount:
+          type: number
+        date:
+          type: string
+          format: date
+        createdAt:
+          type: string
+          format: date-time
+
+    MoneyToPayInput:
+      type: object
+      required: [description, amount, date]
+      properties:
+        description:
+          type: string
+          minLength: 1
+        amount:
+          type: number
+        date:
+          type: string
+          format: date
+
+    MoneyToPayUpdate:
+      type: object
+      properties:
+        description:
+          type: string
+          minLength: 1
+        amount:
+          type: number
+        date:
+          type: string
+          format: date
+
+    MoneyToPaySummary:
+      type: object
+      required: [total, count]
+      properties:
+        total:
+          type: number
+        count:
+          type: integer
+
+    BankTransaction:
+      type: object
+      required: [id, month, date, description, amount, createdAt]
+      properties:
+        id:
+          type: integer
+        month:
+          type: string
+        date:
+          type: string
+          format: date
+        description:
+          type: string
+        amount:
+          type: number
+        type:
+          type: ["string", "null"]
+          enum: [ingreso, gasto, null]
+        category:
+          type: ["string", "null"]
+        subcategory:
+          type: ["string", "null"]
+        manuallyClassified:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    BankTransactionInput:
+      type: object
+      required: [month, date, description, amount]
+      properties:
+        month:
+          type: string
+        date:
+          type: string
+          format: date
+        description:
+          type: string
+          minLength: 1
+        amount:
+          type: number
+        type:
+          type: string
+          enum: [ingreso, gasto]
+        category:
+          type: string
+        subcategory:
+          type: string
+        manuallyClassified:
+          type: boolean
+
+    BankTransactionUpdate:
+      type: object
+      properties:
+        description:
+          type: string
+          minLength: 1
+        amount:
+          type: number
+        type:
+          type: string
+          enum: [ingreso, gasto]
+        category:
+          type: string
+        subcategory:
+          type: string
+        manuallyClassified:
+          type: boolean
+
+    BankTransactionsSummary:
+      type: object
+      required: [month, totalIngreso, totalGasto, balance, byCategory]
+      properties:
+        month:
+          type: string
+        totalIngreso:
+          type: number
+        totalGasto:
+          type: number
+        balance:
+          type: number
+        byCategory:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategorySummary"
+
+    CategorySummary:
+      type: object
+      required: [category, total, type]
+      properties:
+        category:
+          type: ["string", "null"]
+        total:
+          type: number
+        type:
+          type: string
+
+    DashboardSummary:
+      type: object
+      required: [totalDebts, totalMoneyToPay, currentMonthBalance, documentCount, moduleCount]
+      properties:
+        totalDebts:
+          type: number
+        totalMoneyToPay:
+          type: number
+        currentMonthBalance:
+          type: number
+        documentCount:
+          type: integer
+        moduleCount:
+          type: integer
+        debtCount:
+          type: integer
+        moneyToPayCount:
+          type: integer

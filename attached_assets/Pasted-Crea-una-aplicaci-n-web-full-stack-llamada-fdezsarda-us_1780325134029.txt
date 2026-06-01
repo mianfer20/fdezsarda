@@ -1,0 +1,80 @@
+Crea una aplicación web full-stack llamada "fdezsarda" usando React (frontend) + Node/Express (backend API) + PostgreSQL (base de datos), con esta estructura:
+/client → React app (Vite)
+/server → Node/Express API
+/server/db → conexión PostgreSQL y migraciones
+Base de datos: usa la instancia PostgreSQL nativa de Replit. Usa la variable de entorno DATABASE_URL para la cadena de conexión.
+Instala estas dependencias:
+
+Backend: express, pg, multer, cors, dotenv
+Frontend: react, react-router-dom, axios
+
+Crea las siguientes tablas PostgreSQL en un fichero de migración /server/db/migrate.js:
+sqlCREATE TABLE IF NOT EXISTS modules (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  slug VARCHAR(50) UNIQUE NOT NULL,
+  icon VARCHAR(50)
+);
+
+CREATE TABLE IF NOT EXISTS folders (
+  id SERIAL PRIMARY KEY,
+  module_slug VARCHAR(50) REFERENCES modules(slug),
+  name VARCHAR(200) NOT NULL,
+  parent_id INTEGER REFERENCES folders(id),
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS documents (
+  id SERIAL PRIMARY KEY,
+  folder_id INTEGER REFERENCES folders(id),
+  module_slug VARCHAR(50) REFERENCES modules(slug),
+  name VARCHAR(300) NOT NULL,
+  original_filename VARCHAR(300),
+  mimetype VARCHAR(100),
+  filesize INTEGER,
+  filedata BYTEA NOT NULL,
+  uploaded_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS debts (
+  id SERIAL PRIMARY KEY,
+  debtor_name VARCHAR(200) NOT NULL,
+  description TEXT,
+  original_amount NUMERIC(12,2) NOT NULL,
+  current_amount NUMERIC(12,2) NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS moneytopay (
+  id SERIAL PRIMARY KEY,
+  description VARCHAR(300) NOT NULL,
+  amount NUMERIC(10,2) NOT NULL,
+  date DATE NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS bank_transactions (
+  id SERIAL PRIMARY KEY,
+  month VARCHAR(7) NOT NULL,
+  date DATE NOT NULL,
+  description TEXT NOT NULL,
+  amount NUMERIC(12,2) NOT NULL,
+  type VARCHAR(10) CHECK (type IN ('ingreso','gasto')),
+  category VARCHAR(100),
+  subcategory VARCHAR(100),
+  manually_classified BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+INSERT INTO modules (name, slug, icon) VALUES
+  ('Documentación Personal', 'personal', '👤'),
+  ('Viajes', 'viajes', '✈️'),
+  ('Documentación EXINP', 'exinp', '🏢'),
+  ('Cuentas Personales', 'cuentas', '💳'),
+  ('Activos', 'activos', '🏠'),
+  ('Deudas', 'deudas', '💰'),
+  ('Pagos MoneyToPay', 'moneytopay', '💸')
+ON CONFLICT (slug) DO NOTHING;
+Ejecuta la migración automáticamente al arrancar el servidor.
+De momento no construyas el frontend. Confirma únicamente que la estructura del proyecto está creada, las dependencias instaladas y la migración se ejecuta correctamente contra la base de datos PostgreSQL de Replit.

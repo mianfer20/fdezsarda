@@ -1,8 +1,22 @@
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
+import modulesRouter from "./modules";
+import foldersRouter from "./folders";
+import documentsRouter from "./documents";
+import debtsRouter from "./debts";
+import moneyToPayRouter from "./moneytopay";
+import bankTransactionsRouter from "./bankTransactions";
+import dashboardRouter from "./dashboard";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use(modulesRouter);
+router.use(foldersRouter);
+router.use(documentsRouter);
+router.use(debtsRouter);
+router.use(moneyToPayRouter);
+router.use(bankTransactionsRouter);
+router.use(dashboardRouter);
 
 export default router;

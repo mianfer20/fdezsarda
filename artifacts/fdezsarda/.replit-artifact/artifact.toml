@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "fdezsarda"
+version = "1.0.0"
+id = "artifacts/fdezsarda"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24077
+
+[services.development]
+run = "pnpm --filter @workspace/fdezsarda run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/fdezsarda", "run", "build" ]
+publicDir = "artifacts/fdezsarda/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24077"
+BASE_PATH = "/"
