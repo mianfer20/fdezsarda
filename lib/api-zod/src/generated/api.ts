@@ -171,116 +171,69 @@ export const DeleteDocumentParams = zod.object({
 
 
 /**
- * @summary List all debts
+ * @summary List all debtors with their current live balance
  */
-export const ListDebtsResponseItem = zod.object({
+export const ListDebtorsResponseItem = zod.object({
   "id": zod.number(),
-  "debtorName": zod.string(),
-  "description": zod.string().nullish(),
-  "originalAmount": zod.number(),
-  "currentAmount": zod.number(),
-  "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
+  "name": zod.string(),
+  "notes": zod.string().nullish(),
+  "saldoVivo": zod.number(),
+  "createdAt": zod.coerce.date()
 })
-export const ListDebtsResponse = zod.array(ListDebtsResponseItem)
+export const ListDebtorsResponse = zod.array(ListDebtorsResponseItem)
 
 
 /**
- * @summary Create a debt
+ * @summary Create a new debtor
  */
 
 
 
-export const CreateDebtBody = zod.object({
-  "debtorName": zod.string().min(1),
+export const CreateDebtorBody = zod.object({
+  "name": zod.string().min(1),
+  "notes": zod.string().optional()
+})
+
+
+/**
+ * @summary Delete a debtor and all their movements
+ */
+export const DeleteDebtorParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+/**
+ * @summary Get movement history for a debtor
+ */
+export const ListDebtMovementsParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ListDebtMovementsResponseItem = zod.object({
+  "id": zod.number(),
+  "debtorId": zod.number(),
+  "type": zod.enum(['prestamo', 'devolucion']),
+  "amount": zod.number(),
+  "description": zod.string().nullish(),
+  "date": zod.coerce.date(),
+  "createdAt": zod.coerce.date()
+})
+export const ListDebtMovementsResponse = zod.array(ListDebtMovementsResponseItem)
+
+
+/**
+ * @summary Add a movement (loan or repayment) for a debtor
+ */
+export const CreateDebtMovementParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const CreateDebtMovementBody = zod.object({
+  "type": zod.enum(['prestamo', 'devolucion']),
+  "amount": zod.number(),
   "description": zod.string().optional(),
-  "originalAmount": zod.number(),
-  "currentAmount": zod.number()
-})
-
-
-/**
- * @summary Get debts summary (total original, total current, count)
- */
-export const GetDebtsSummaryResponse = zod.object({
-  "totalOriginal": zod.number(),
-  "totalCurrent": zod.number(),
-  "count": zod.number()
-})
-
-
-/**
- * @summary Get a debt
- */
-export const GetDebtParams = zod.object({
-  "id": zod.coerce.number()
-})
-
-export const GetDebtResponse = zod.object({
-  "id": zod.number(),
-  "debtorName": zod.string(),
-  "description": zod.string().nullish(),
-  "originalAmount": zod.number(),
-  "currentAmount": zod.number(),
-  "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
-})
-
-
-/**
- * @summary Update a debt
- */
-export const UpdateDebtParams = zod.object({
-  "id": zod.coerce.number()
-})
-
-
-
-
-export const UpdateDebtBody = zod.object({
-  "debtorName": zod.string().min(1).optional(),
-  "description": zod.string().optional(),
-  "currentAmount": zod.number().optional()
-})
-
-export const UpdateDebtResponse = zod.object({
-  "id": zod.number(),
-  "debtorName": zod.string(),
-  "description": zod.string().nullish(),
-  "originalAmount": zod.number(),
-  "currentAmount": zod.number(),
-  "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
-})
-
-
-/**
- * @summary Delete a debt
- */
-export const DeleteDebtParams = zod.object({
-  "id": zod.coerce.number()
-})
-
-
-/**
- * @summary Record a payment on a debt (reduces current_amount)
- */
-export const RecordDebtPaymentParams = zod.object({
-  "id": zod.coerce.number()
-})
-
-export const RecordDebtPaymentBody = zod.object({
-  "amount": zod.number().describe('Amount to subtract from current_amount')
-})
-
-export const RecordDebtPaymentResponse = zod.object({
-  "id": zod.number(),
-  "debtorName": zod.string(),
-  "description": zod.string().nullish(),
-  "originalAmount": zod.number(),
-  "currentAmount": zod.number(),
-  "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
+  "date": zod.coerce.date()
 })
 
 

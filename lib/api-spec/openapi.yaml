@@ -16,8 +16,8 @@ tags:
     description: Folder operations
   - name: documents
     description: Document operations
-  - name: debts
-    description: Debt tracking
+  - name: debtors
+    description: Debtor and movement tracking
   - name: moneytopay
     description: Money to pay tracking
   - name: bank-transactions
@@ -244,101 +244,44 @@ paths:
         "404":
           description: Not found
 
-  # Debts
-  /debts:
+  # Debtors
+  /debtors:
     get:
-      operationId: listDebts
-      tags: [debts]
-      summary: List all debts
+      operationId: listDebtors
+      tags: [debtors]
+      summary: List all debtors with their current live balance
       responses:
         "200":
-          description: List of debts
+          description: List of debtors
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/Debt"
+                  $ref: "#/components/schemas/DebtorWithBalance"
     post:
-      operationId: createDebt
-      tags: [debts]
-      summary: Create a debt
+      operationId: createDebtor
+      tags: [debtors]
+      summary: Create a new debtor
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/DebtInput"
+              $ref: "#/components/schemas/DebtorInput"
       responses:
         "201":
           description: Created
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Debt"
+                $ref: "#/components/schemas/DebtorWithBalance"
 
-  /debts/summary:
-    get:
-      operationId: getDebtsSummary
-      tags: [debts]
-      summary: Get debts summary (total original, total current, count)
-      responses:
-        "200":
-          description: Summary
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/DebtsSummary"
-
-  /debts/{id}:
-    get:
-      operationId: getDebt
-      tags: [debts]
-      summary: Get a debt
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        "200":
-          description: Debt
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Debt"
-        "404":
-          description: Not found
-    patch:
-      operationId: updateDebt
-      tags: [debts]
-      summary: Update a debt
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/DebtUpdate"
-      responses:
-        "200":
-          description: Updated
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Debt"
-        "404":
-          description: Not found
+  /debtors/{id}:
     delete:
-      operationId: deleteDebt
-      tags: [debts]
-      summary: Delete a debt
+      operationId: deleteDebtor
+      tags: [debtors]
+      summary: Delete a debtor and all their movements
       parameters:
         - name: id
           in: path
@@ -351,11 +294,32 @@ paths:
         "404":
           description: Not found
 
-  /debts/{id}/payment:
-    patch:
-      operationId: recordDebtPayment
-      tags: [debts]
-      summary: Record a payment on a debt (reduces current_amount)
+  /debtors/{id}/movements:
+    get:
+      operationId: listDebtMovements
+      tags: [debtors]
+      summary: Get movement history for a debtor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of movements
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DebtMovement"
+        "404":
+          description: Not found
+    post:
+      operationId: createDebtMovement
+      tags: [debtors]
+      summary: Add a movement (loan or repayment) for a debtor
       parameters:
         - name: id
           in: path
@@ -367,14 +331,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/DebtPaymentInput"
+              $ref: "#/components/schemas/DebtMovementInput"
       responses:
-        "200":
-          description: Updated debt
+        "201":
+          description: Created
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Debt"
+                $ref: "#/components/schemas/DebtMovement"
         "404":
           description: Not found
 
@@ -712,70 +676,68 @@ components:
           type: string
           format: date-time
 
-    Debt:
+    DebtorWithBalance:
       type: object
-      required: [id, debtorName, originalAmount, currentAmount, createdAt, updatedAt]
+      required: [id, name, saldoVivo, createdAt]
       properties:
         id:
           type: integer
-        debtorName:
+        name:
           type: string
-        description:
+        notes:
           type: ["string", "null"]
-        originalAmount:
-          type: number
-        currentAmount:
+        saldoVivo:
           type: number
         createdAt:
           type: string
           format: date-time
-        updatedAt:
+
+    DebtorInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        notes:
+          type: string
+
+    DebtMovement:
+      type: object
+      required: [id, debtorId, type, amount, date, createdAt]
+      properties:
+        id:
+          type: integer
+        debtorId:
+          type: integer
+        type:
+          type: string
+          enum: [prestamo, devolucion]
+        amount:
+          type: number
+        description:
+          type: ["string", "null"]
+        date:
+          type: string
+          format: date
+        createdAt:
           type: string
           format: date-time
 
-    DebtInput:
+    DebtMovementInput:
       type: object
-      required: [debtorName, originalAmount, currentAmount]
+      required: [type, amount, date]
       properties:
-        debtorName:
+        type:
           type: string
-          minLength: 1
-        description:
-          type: string
-        originalAmount:
-          type: number
-        currentAmount:
-          type: number
-
-    DebtUpdate:
-      type: object
-      properties:
-        debtorName:
-          type: string
-          minLength: 1
-        description:
-          type: string
-        currentAmount:
-          type: number
-
-    DebtPaymentInput:
-      type: object
-      required: [amount]
-      properties:
+          enum: [prestamo, devolucion]
         amount:
           type: number
-          description: Amount to subtract from current_amount
-
-    DebtsSummary:
-      type: object
-      required: [totalOriginal, totalCurrent, count]
-      properties:
-        totalOriginal:
-          type: number
-        totalCurrent:
-          type: number
-        count:
-          type: integer
+        description:
+          type: string
+        date:
+          type: string
+          format: date
 
     MoneyToPay:
       type: object

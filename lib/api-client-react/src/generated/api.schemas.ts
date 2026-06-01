@@ -58,41 +58,53 @@ export interface Document {
   uploadedAt: string;
 }
 
-export interface Debt {
+export interface DebtorWithBalance {
   id: number;
-  debtorName: string;
+  name: string;
+  /** @nullable */
+  notes?: string | null;
+  saldoVivo: number;
+  createdAt: string;
+}
+
+export interface DebtorInput {
+  /** @minLength 1 */
+  name: string;
+  notes?: string;
+}
+
+export type DebtMovementType = typeof DebtMovementType[keyof typeof DebtMovementType];
+
+
+export const DebtMovementType = {
+  prestamo: 'prestamo',
+  devolucion: 'devolucion',
+} as const;
+
+export interface DebtMovement {
+  id: number;
+  debtorId: number;
+  type: DebtMovementType;
+  amount: number;
   /** @nullable */
   description?: string | null;
-  originalAmount: number;
-  currentAmount: number;
+  date: string;
   createdAt: string;
-  updatedAt: string;
 }
 
-export interface DebtInput {
-  /** @minLength 1 */
-  debtorName: string;
-  description?: string;
-  originalAmount: number;
-  currentAmount: number;
-}
+export type DebtMovementInputType = typeof DebtMovementInputType[keyof typeof DebtMovementInputType];
 
-export interface DebtUpdate {
-  /** @minLength 1 */
-  debtorName?: string;
-  description?: string;
-  currentAmount?: number;
-}
 
-export interface DebtPaymentInput {
-  /** Amount to subtract from current_amount */
+export const DebtMovementInputType = {
+  prestamo: 'prestamo',
+  devolucion: 'devolucion',
+} as const;
+
+export interface DebtMovementInput {
+  type: DebtMovementInputType;
   amount: number;
-}
-
-export interface DebtsSummary {
-  totalOriginal: number;
-  totalCurrent: number;
-  count: number;
+  description?: string;
+  date: string;
 }
 
 export interface MoneyToPay {

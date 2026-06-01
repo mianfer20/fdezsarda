@@ -6,9 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export interface DebtUpdate {
+export interface DebtorInput {
   /** @minLength 1 */
-  debtorName?: string;
-  description?: string;
-  currentAmount?: number;
+  name: string;
+  notes?: string;
 }

@@ -5,14 +5,15 @@
  * fdezsarda personal management API
  * OpenAPI spec version: 0.1.0
  */
+import type { DebtMovementType } from './debtMovementType';
 
-export interface Debt {
+export interface DebtMovement {
   id: number;
-  debtorName: string;
+  debtorId: number;
+  type: DebtMovementType;
+  amount: number;
   /** @nullable */
   description?: string | null;
-  originalAmount: number;
-  currentAmount: number;
+  date: Date;
   createdAt: Date;
-  updatedAt: Date;
 }

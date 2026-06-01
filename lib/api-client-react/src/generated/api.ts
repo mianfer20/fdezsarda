@@ -25,11 +25,10 @@ import type {
   BankTransactionUpdate,
   BankTransactionsSummary,
   DashboardSummary,
-  Debt,
-  DebtInput,
-  DebtPaymentInput,
-  DebtUpdate,
-  DebtsSummary,
+  DebtMovement,
+  DebtMovementInput,
+  DebtorInput,
+  DebtorWithBalance,
   Document,
   Folder,
   FolderInput,
@@ -894,20 +893,20 @@ export const useDeleteDocument = <TError = ErrorType<void>,
       return useMutation(getDeleteDocumentMutationOptions(options));
     }
 
-export const getListDebtsUrl = () => {
+export const getListDebtorsUrl = () => {
 
 
 
 
-  return `/api/debts`
+  return `/api/debtors`
 }
 
 /**
- * @summary List all debts
+ * @summary List all debtors with their current live balance
  */
-export const listDebts = async ( options?: RequestInit): Promise<Debt[]> => {
+export const listDebtors = async ( options?: RequestInit): Promise<DebtorWithBalance[]> => {
 
-  return customFetch<Debt[]>(getListDebtsUrl(),
+  return customFetch<DebtorWithBalance[]>(getListDebtorsUrl(),
   {
     ...options,
     method: 'GET'
@@ -920,45 +919,45 @@ export const listDebts = async ( options?: RequestInit): Promise<Debt[]> => {
 
 
 
-export const getListDebtsQueryKey = () => {
+export const getListDebtorsQueryKey = () => {
     return [
-    `/api/debts`
+    `/api/debtors`
     ] as const;
     }
 
 
-export const getListDebtsQueryOptions = <TData = Awaited<ReturnType<typeof listDebts>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDebts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getListDebtorsQueryOptions = <TData = Awaited<ReturnType<typeof listDebtors>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDebtors>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListDebtsQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListDebtorsQueryKey();
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDebts>>> = ({ signal }) => listDebts({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDebtors>>> = ({ signal }) => listDebtors({ signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDebts>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDebtors>>, TError, TData> & { queryKey: QueryKey }
 }
 
-export type ListDebtsQueryResult = NonNullable<Awaited<ReturnType<typeof listDebts>>>
-export type ListDebtsQueryError = ErrorType<unknown>
+export type ListDebtorsQueryResult = NonNullable<Awaited<ReturnType<typeof listDebtors>>>
+export type ListDebtorsQueryError = ErrorType<unknown>
 
 
 /**
- * @summary List all debts
+ * @summary List all debtors with their current live balance
  */
 
-export function useListDebts<TData = Awaited<ReturnType<typeof listDebts>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDebts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export function useListDebtors<TData = Awaited<ReturnType<typeof listDebtors>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDebtors>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getListDebtsQueryOptions(options)
+  const queryOptions = getListDebtorsQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
@@ -971,37 +970,37 @@ export function useListDebts<TData = Awaited<ReturnType<typeof listDebts>>, TErr
 
 
 
-export const getCreateDebtUrl = () => {
+export const getCreateDebtorUrl = () => {
 
 
 
 
-  return `/api/debts`
+  return `/api/debtors`
 }
 
 /**
- * @summary Create a debt
+ * @summary Create a new debtor
  */
-export const createDebt = async (debtInput: DebtInput, options?: RequestInit): Promise<Debt> => {
+export const createDebtor = async (debtorInput: DebtorInput, options?: RequestInit): Promise<DebtorWithBalance> => {
 
-  return customFetch<Debt>(getCreateDebtUrl(),
+  return customFetch<DebtorWithBalance>(getCreateDebtorUrl(),
   {
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
     body: JSON.stringify(
-      debtInput,)
+      debtorInput,)
   }
 );}
 
 
 
 
-export const getCreateDebtMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDebt>>, TError,{data: BodyType<DebtInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof createDebt>>, TError,{data: BodyType<DebtInput>}, TContext> => {
+export const getCreateDebtorMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDebtor>>, TError,{data: BodyType<DebtorInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createDebtor>>, TError,{data: BodyType<DebtorInput>}, TContext> => {
 
-const mutationKey = ['createDebt'];
+const mutationKey = ['createDebtor'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1011,10 +1010,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDebt>>, {data: BodyType<DebtInput>}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDebtor>>, {data: BodyType<DebtorInput>}> = (props) => {
           const {data} = props ?? {};
 
-          return  createDebt(data,requestOptions)
+          return  createDebtor(data,requestOptions)
         }
 
 
@@ -1024,264 +1023,38 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type CreateDebtMutationResult = NonNullable<Awaited<ReturnType<typeof createDebt>>>
-    export type CreateDebtMutationBody = BodyType<DebtInput>
-    export type CreateDebtMutationError = ErrorType<unknown>
+    export type CreateDebtorMutationResult = NonNullable<Awaited<ReturnType<typeof createDebtor>>>
+    export type CreateDebtorMutationBody = BodyType<DebtorInput>
+    export type CreateDebtorMutationError = ErrorType<unknown>
 
     /**
- * @summary Create a debt
+ * @summary Create a new debtor
  */
-export const useCreateDebt = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDebt>>, TError,{data: BodyType<DebtInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+export const useCreateDebtor = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDebtor>>, TError,{data: BodyType<DebtorInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
-        Awaited<ReturnType<typeof createDebt>>,
+        Awaited<ReturnType<typeof createDebtor>>,
         TError,
-        {data: BodyType<DebtInput>},
+        {data: BodyType<DebtorInput>},
         TContext
       > => {
-      return useMutation(getCreateDebtMutationOptions(options));
+      return useMutation(getCreateDebtorMutationOptions(options));
     }
 
-export const getGetDebtsSummaryUrl = () => {
+export const getDeleteDebtorUrl = (id: number,) => {
 
 
 
 
-  return `/api/debts/summary`
+  return `/api/debtors/${id}`
 }
 
 /**
- * @summary Get debts summary (total original, total current, count)
+ * @summary Delete a debtor and all their movements
  */
-export const getDebtsSummary = async ( options?: RequestInit): Promise<DebtsSummary> => {
+export const deleteDebtor = async (id: number, options?: RequestInit): Promise<void> => {
 
-  return customFetch<DebtsSummary>(getGetDebtsSummaryUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getGetDebtsSummaryQueryKey = () => {
-    return [
-    `/api/debts/summary`
-    ] as const;
-    }
-
-
-export const getGetDebtsSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getDebtsSummary>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDebtsSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetDebtsSummaryQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDebtsSummary>>> = ({ signal }) => getDebtsSummary({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDebtsSummary>>, TError, TData> & { queryKey: QueryKey }
-}
-
-export type GetDebtsSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getDebtsSummary>>>
-export type GetDebtsSummaryQueryError = ErrorType<unknown>
-
-
-/**
- * @summary Get debts summary (total original, total current, count)
- */
-
-export function useGetDebtsSummary<TData = Awaited<ReturnType<typeof getDebtsSummary>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDebtsSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-
- ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-
-  const queryOptions = getGetDebtsSummaryQueryOptions(options)
-
-  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-
-
-
-
-
-
-export const getGetDebtUrl = (id: number,) => {
-
-
-
-
-  return `/api/debts/${id}`
-}
-
-/**
- * @summary Get a debt
- */
-export const getDebt = async (id: number, options?: RequestInit): Promise<Debt> => {
-
-  return customFetch<Debt>(getGetDebtUrl(id),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getGetDebtQueryKey = (id: number,) => {
-    return [
-    `/api/debts/${id}`
-    ] as const;
-    }
-
-
-export const getGetDebtQueryOptions = <TData = Awaited<ReturnType<typeof getDebt>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDebt>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetDebtQueryKey(id);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDebt>>> = ({ signal }) => getDebt(id, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDebt>>, TError, TData> & { queryKey: QueryKey }
-}
-
-export type GetDebtQueryResult = NonNullable<Awaited<ReturnType<typeof getDebt>>>
-export type GetDebtQueryError = ErrorType<void>
-
-
-/**
- * @summary Get a debt
- */
-
-export function useGetDebt<TData = Awaited<ReturnType<typeof getDebt>>, TError = ErrorType<void>>(
- id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDebt>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-
- ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-
-  const queryOptions = getGetDebtQueryOptions(id,options)
-
-  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-
-
-
-
-
-
-export const getUpdateDebtUrl = (id: number,) => {
-
-
-
-
-  return `/api/debts/${id}`
-}
-
-/**
- * @summary Update a debt
- */
-export const updateDebt = async (id: number,
-    debtUpdate: DebtUpdate, options?: RequestInit): Promise<Debt> => {
-
-  return customFetch<Debt>(getUpdateDebtUrl(id),
-  {
-    ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      debtUpdate,)
-  }
-);}
-
-
-
-
-export const getUpdateDebtMutationOptions = <TError = ErrorType<void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDebt>>, TError,{id: number;data: BodyType<DebtUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof updateDebt>>, TError,{id: number;data: BodyType<DebtUpdate>}, TContext> => {
-
-const mutationKey = ['updateDebt'];
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateDebt>>, {id: number;data: BodyType<DebtUpdate>}> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  updateDebt(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type UpdateDebtMutationResult = NonNullable<Awaited<ReturnType<typeof updateDebt>>>
-    export type UpdateDebtMutationBody = BodyType<DebtUpdate>
-    export type UpdateDebtMutationError = ErrorType<void>
-
-    /**
- * @summary Update a debt
- */
-export const useUpdateDebt = <TError = ErrorType<void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDebt>>, TError,{id: number;data: BodyType<DebtUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
-        Awaited<ReturnType<typeof updateDebt>>,
-        TError,
-        {id: number;data: BodyType<DebtUpdate>},
-        TContext
-      > => {
-      return useMutation(getUpdateDebtMutationOptions(options));
-    }
-
-export const getDeleteDebtUrl = (id: number,) => {
-
-
-
-
-  return `/api/debts/${id}`
-}
-
-/**
- * @summary Delete a debt
- */
-export const deleteDebt = async (id: number, options?: RequestInit): Promise<void> => {
-
-  return customFetch<void>(getDeleteDebtUrl(id),
+  return customFetch<void>(getDeleteDebtorUrl(id),
   {
     ...options,
     method: 'DELETE'
@@ -1293,11 +1066,11 @@ export const deleteDebt = async (id: number, options?: RequestInit): Promise<voi
 
 
 
-export const getDeleteDebtMutationOptions = <TError = ErrorType<void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDebt>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof deleteDebt>>, TError,{id: number}, TContext> => {
+export const getDeleteDebtorMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDebtor>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteDebtor>>, TError,{id: number}, TContext> => {
 
-const mutationKey = ['deleteDebt'];
+const mutationKey = ['deleteDebtor'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1307,10 +1080,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteDebt>>, {id: number}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteDebtor>>, {id: number}> = (props) => {
           const {id} = props ?? {};
 
-          return  deleteDebt(id,requestOptions)
+          return  deleteDebtor(id,requestOptions)
         }
 
 
@@ -1320,56 +1093,133 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type DeleteDebtMutationResult = NonNullable<Awaited<ReturnType<typeof deleteDebt>>>
+    export type DeleteDebtorMutationResult = NonNullable<Awaited<ReturnType<typeof deleteDebtor>>>
 
-    export type DeleteDebtMutationError = ErrorType<void>
+    export type DeleteDebtorMutationError = ErrorType<void>
 
     /**
- * @summary Delete a debt
+ * @summary Delete a debtor and all their movements
  */
-export const useDeleteDebt = <TError = ErrorType<void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDebt>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+export const useDeleteDebtor = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDebtor>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
-        Awaited<ReturnType<typeof deleteDebt>>,
+        Awaited<ReturnType<typeof deleteDebtor>>,
         TError,
         {id: number},
         TContext
       > => {
-      return useMutation(getDeleteDebtMutationOptions(options));
+      return useMutation(getDeleteDebtorMutationOptions(options));
     }
 
-export const getRecordDebtPaymentUrl = (id: number,) => {
+export const getListDebtMovementsUrl = (id: number,) => {
 
 
 
 
-  return `/api/debts/${id}/payment`
+  return `/api/debtors/${id}/movements`
 }
 
 /**
- * @summary Record a payment on a debt (reduces current_amount)
+ * @summary Get movement history for a debtor
  */
-export const recordDebtPayment = async (id: number,
-    debtPaymentInput: DebtPaymentInput, options?: RequestInit): Promise<Debt> => {
+export const listDebtMovements = async (id: number, options?: RequestInit): Promise<DebtMovement[]> => {
 
-  return customFetch<Debt>(getRecordDebtPaymentUrl(id),
+  return customFetch<DebtMovement[]>(getListDebtMovementsUrl(id),
   {
     ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      debtPaymentInput,)
+    method: 'GET'
+
+
   }
 );}
 
 
 
 
-export const getRecordDebtPaymentMutationOptions = <TError = ErrorType<void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordDebtPayment>>, TError,{id: number;data: BodyType<DebtPaymentInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof recordDebtPayment>>, TError,{id: number;data: BodyType<DebtPaymentInput>}, TContext> => {
 
-const mutationKey = ['recordDebtPayment'];
+export const getListDebtMovementsQueryKey = (id: number,) => {
+    return [
+    `/api/debtors/${id}/movements`
+    ] as const;
+    }
+
+
+export const getListDebtMovementsQueryOptions = <TData = Awaited<ReturnType<typeof listDebtMovements>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDebtMovements>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDebtMovementsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDebtMovements>>> = ({ signal }) => listDebtMovements(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDebtMovements>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListDebtMovementsQueryResult = NonNullable<Awaited<ReturnType<typeof listDebtMovements>>>
+export type ListDebtMovementsQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get movement history for a debtor
+ */
+
+export function useListDebtMovements<TData = Awaited<ReturnType<typeof listDebtMovements>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDebtMovements>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListDebtMovementsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateDebtMovementUrl = (id: number,) => {
+
+
+
+
+  return `/api/debtors/${id}/movements`
+}
+
+/**
+ * @summary Add a movement (loan or repayment) for a debtor
+ */
+export const createDebtMovement = async (id: number,
+    debtMovementInput: DebtMovementInput, options?: RequestInit): Promise<DebtMovement> => {
+
+  return customFetch<DebtMovement>(getCreateDebtMovementUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      debtMovementInput,)
+  }
+);}
+
+
+
+
+export const getCreateDebtMovementMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDebtMovement>>, TError,{id: number;data: BodyType<DebtMovementInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createDebtMovement>>, TError,{id: number;data: BodyType<DebtMovementInput>}, TContext> => {
+
+const mutationKey = ['createDebtMovement'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1379,10 +1229,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordDebtPayment>>, {id: number;data: BodyType<DebtPaymentInput>}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDebtMovement>>, {id: number;data: BodyType<DebtMovementInput>}> = (props) => {
           const {id,data} = props ?? {};
 
-          return  recordDebtPayment(id,data,requestOptions)
+          return  createDebtMovement(id,data,requestOptions)
         }
 
 
@@ -1392,22 +1242,22 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type RecordDebtPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof recordDebtPayment>>>
-    export type RecordDebtPaymentMutationBody = BodyType<DebtPaymentInput>
-    export type RecordDebtPaymentMutationError = ErrorType<void>
+    export type CreateDebtMovementMutationResult = NonNullable<Awaited<ReturnType<typeof createDebtMovement>>>
+    export type CreateDebtMovementMutationBody = BodyType<DebtMovementInput>
+    export type CreateDebtMovementMutationError = ErrorType<void>
 
     /**
- * @summary Record a payment on a debt (reduces current_amount)
+ * @summary Add a movement (loan or repayment) for a debtor
  */
-export const useRecordDebtPayment = <TError = ErrorType<void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordDebtPayment>>, TError,{id: number;data: BodyType<DebtPaymentInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+export const useCreateDebtMovement = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDebtMovement>>, TError,{id: number;data: BodyType<DebtMovementInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
-        Awaited<ReturnType<typeof recordDebtPayment>>,
+        Awaited<ReturnType<typeof createDebtMovement>>,
         TError,
-        {id: number;data: BodyType<DebtPaymentInput>},
+        {id: number;data: BodyType<DebtMovementInput>},
         TContext
       > => {
-      return useMutation(getRecordDebtPaymentMutationOptions(options));
+      return useMutation(getCreateDebtMovementMutationOptions(options));
     }
 
 export const getListMoneyToPayUrl = () => {
