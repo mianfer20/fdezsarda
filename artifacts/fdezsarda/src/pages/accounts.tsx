@@ -225,11 +225,18 @@ function PatrimonioTab({ accounts, patrimony, onBalanceSaved, onUploadDone }: {
 function MovimientosTab({ accounts }: { accounts: Account[] }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const currentMonth = new Date().toISOString().slice(0, 7);
-  const [accountId, setAccountId] = useState<number>(accounts[0]?.id ?? 0);
-  const [month, setMonth] = useState(currentMonth);
+  const prevMonth = (() => { const d = new Date(); d.setMonth(d.getMonth() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; })();
+  const [accountId, setAccountId] = useState<number>(0);
+  const [month, setMonth] = useState(prevMonth);
   const [onlyReview, setOnlyReview] = useState(false);
   const months = lastMonths();
+
+  // Set initial account once accounts are loaded (patrimony may still be loading on first render)
+  useEffect(() => {
+    if (accounts.length > 0 && accountId === 0) {
+      setAccountId(accounts[0].id);
+    }
+  }, [accounts, accountId]);
 
   const { data: txs, isLoading } = useListAccountTransactions(
     accountId,
@@ -363,8 +370,8 @@ function MovimientosTab({ accounts }: { accounts: Account[] }) {
 type MonthSummary = { month: string; ingresos: number; gastos: number };
 
 function EstadisticasTab({ accounts }: { accounts: Account[] }) {
-  const currentMonth = new Date().toISOString().slice(0, 7);
-  const [month, setMonth] = useState(currentMonth);
+  const prevMonth = (() => { const d = new Date(); d.setMonth(d.getMonth() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; })();
+  const [month, setMonth] = useState(prevMonth);
   const [accountId, setAccountId] = useState<string>("all");
   const [chartData, setChartData] = useState<MonthSummary[]>([]);
   const months = lastMonths();
