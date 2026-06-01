@@ -451,7 +451,7 @@ export const DeleteBankTransactionParams = zod.object({
 export const ListAccountsResponseItem = zod.object({
   "id": zod.number(),
   "name": zod.string(),
-  "type": zod.enum(['corriente', 'bolsa', 'efectivo']),
+  "type": zod.enum(['corriente', 'bolsa', 'efectivo', 'inmueble']),
   "bank": zod.string().nullish(),
   "iban": zod.string().nullish(),
   "holder": zod.string().nullish(),
@@ -476,7 +476,7 @@ export const UpdateAccountBalanceBody = zod.object({
 export const UpdateAccountBalanceResponse = zod.object({
   "id": zod.number(),
   "name": zod.string(),
-  "type": zod.enum(['corriente', 'bolsa', 'efectivo']),
+  "type": zod.enum(['corriente', 'bolsa', 'efectivo', 'inmueble']),
   "bank": zod.string().nullish(),
   "iban": zod.string().nullish(),
   "holder": zod.string().nullish(),
@@ -608,6 +608,42 @@ export const GetAccountTransactionsPendingReviewResponseItem = zod.object({
   "createdAt": zod.coerce.date()
 })
 export const GetAccountTransactionsPendingReviewResponse = zod.array(GetAccountTransactionsPendingReviewResponseItem)
+
+
+/**
+ * @summary Global patrimony breakdown by account type and total
+ */
+export const GetPatrimonyResponse = zod.object({
+  "total": zod.number(),
+  "byType": zod.record(zod.string(), zod.number()),
+  "accounts": zod.array(zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "type": zod.enum(['corriente', 'bolsa', 'efectivo', 'inmueble']),
+  "bank": zod.string().nullish(),
+  "iban": zod.string().nullish(),
+  "holder": zod.string().nullish(),
+  "manual": zod.boolean(),
+  "currentBalance": zod.number(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary AI-classify uncategorized transactions for a given month/account
+ */
+export const ClassifyTransactionsAIBody = zod.object({
+  "month": zod.string().describe('YYYY-MM format'),
+  "account_id": zod.number().optional()
+})
+
+export const ClassifyTransactionsAIResponse = zod.object({
+  "processed": zod.number(),
+  "savedDirect": zod.number(),
+  "markedReview": zod.number(),
+  "skipped": zod.number()
+})
 
 
 /**

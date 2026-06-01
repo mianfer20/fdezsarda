@@ -231,6 +231,7 @@ export const AccountType = {
   corriente: 'corriente',
   bolsa: 'bolsa',
   efectivo: 'efectivo',
+  inmueble: 'inmueble',
 } as const;
 
 export interface Account {
@@ -318,6 +319,27 @@ export interface AccountTransactionsSummary {
 export interface TransactionCategoryGroup {
   groupName: string;
   categories: string[];
+}
+
+export type PatrimonyBreakdownByType = {[key: string]: number};
+
+export interface PatrimonyBreakdown {
+  total: number;
+  byType: PatrimonyBreakdownByType;
+  accounts: Account[];
+}
+
+export interface ClassifyAIInput {
+  /** YYYY-MM format */
+  month: string;
+  account_id?: number;
+}
+
+export interface ClassifyAIResult {
+  processed: number;
+  savedDirect: number;
+  markedReview: number;
+  skipped: number;
 }
 
 export type ListFoldersParams = {

@@ -762,6 +762,38 @@ paths:
                 items:
                   $ref: "#/components/schemas/AccountTransaction"
 
+  /patrimony:
+    get:
+      operationId: getPatrimony
+      tags: [accounts]
+      summary: Global patrimony breakdown by account type and total
+      responses:
+        "200":
+          description: Patrimony breakdown
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PatrimonyBreakdown"
+
+  /transactions/classify-ai:
+    post:
+      operationId: classifyTransactionsAI
+      tags: [accounts]
+      summary: AI-classify uncategorized transactions for a given month/account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClassifyAIInput"
+      responses:
+        "200":
+          description: Classification result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClassifyAIResult"
+
   /transaction-categories:
     get:
       operationId: listTransactionCategories
@@ -1113,7 +1145,7 @@ components:
           type: string
         type:
           type: string
-          enum: [corriente, bolsa, efectivo]
+          enum: [corriente, bolsa, efectivo, inmueble]
         bank:
           type: ["string", "null"]
         iban:
@@ -1231,3 +1263,41 @@ components:
           type: array
           items:
             type: string
+
+    PatrimonyBreakdown:
+      type: object
+      required: [total, byType, accounts]
+      properties:
+        total:
+          type: number
+        byType:
+          type: object
+          additionalProperties:
+            type: number
+        accounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Account"
+
+    ClassifyAIInput:
+      type: object
+      required: [month]
+      properties:
+        month:
+          type: string
+          description: "YYYY-MM format"
+        account_id:
+          type: integer
+
+    ClassifyAIResult:
+      type: object
+      required: [processed, savedDirect, markedReview, skipped]
+      properties:
+        processed:
+          type: integer
+        savedDirect:
+          type: integer
+        markedReview:
+          type: integer
+        skipped:
+          type: integer

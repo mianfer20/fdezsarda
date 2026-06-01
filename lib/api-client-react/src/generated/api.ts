@@ -28,6 +28,8 @@ import type {
   BankTransactionInput,
   BankTransactionUpdate,
   BankTransactionsSummary,
+  ClassifyAIInput,
+  ClassifyAIResult,
   DashboardSummary,
   DebtMovement,
   DebtMovementInput,
@@ -49,6 +51,7 @@ import type {
   MoneyToPayInput,
   MoneyToPaySummary,
   MoneyToPayUpdate,
+  PatrimonyBreakdown,
   TransactionCategoryGroup,
   UpdateBalanceInput,
   UploadAccountExtractBody,
@@ -2718,6 +2721,154 @@ export function useGetAccountTransactionsPendingReview<TData = Awaited<ReturnTyp
 
 
 
+
+export const getGetPatrimonyUrl = () => {
+
+
+
+
+  return `/api/patrimony`
+}
+
+/**
+ * @summary Global patrimony breakdown by account type and total
+ */
+export const getPatrimony = async ( options?: RequestInit): Promise<PatrimonyBreakdown> => {
+
+  return customFetch<PatrimonyBreakdown>(getGetPatrimonyUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPatrimonyQueryKey = () => {
+    return [
+    `/api/patrimony`
+    ] as const;
+    }
+
+
+export const getGetPatrimonyQueryOptions = <TData = Awaited<ReturnType<typeof getPatrimony>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPatrimony>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPatrimonyQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPatrimony>>> = ({ signal }) => getPatrimony({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPatrimony>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPatrimonyQueryResult = NonNullable<Awaited<ReturnType<typeof getPatrimony>>>
+export type GetPatrimonyQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Global patrimony breakdown by account type and total
+ */
+
+export function useGetPatrimony<TData = Awaited<ReturnType<typeof getPatrimony>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPatrimony>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPatrimonyQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getClassifyTransactionsAIUrl = () => {
+
+
+
+
+  return `/api/transactions/classify-ai`
+}
+
+/**
+ * @summary AI-classify uncategorized transactions for a given month/account
+ */
+export const classifyTransactionsAI = async (classifyAIInput: ClassifyAIInput, options?: RequestInit): Promise<ClassifyAIResult> => {
+
+  return customFetch<ClassifyAIResult>(getClassifyTransactionsAIUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      classifyAIInput,)
+  }
+);}
+
+
+
+
+export const getClassifyTransactionsAIMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof classifyTransactionsAI>>, TError,{data: BodyType<ClassifyAIInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof classifyTransactionsAI>>, TError,{data: BodyType<ClassifyAIInput>}, TContext> => {
+
+const mutationKey = ['classifyTransactionsAI'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof classifyTransactionsAI>>, {data: BodyType<ClassifyAIInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  classifyTransactionsAI(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ClassifyTransactionsAIMutationResult = NonNullable<Awaited<ReturnType<typeof classifyTransactionsAI>>>
+    export type ClassifyTransactionsAIMutationBody = BodyType<ClassifyAIInput>
+    export type ClassifyTransactionsAIMutationError = ErrorType<unknown>
+
+    /**
+ * @summary AI-classify uncategorized transactions for a given month/account
+ */
+export const useClassifyTransactionsAI = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof classifyTransactionsAI>>, TError,{data: BodyType<ClassifyAIInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof classifyTransactionsAI>>,
+        TError,
+        {data: BodyType<ClassifyAIInput>},
+        TContext
+      > => {
+      return useMutation(getClassifyTransactionsAIMutationOptions(options));
+    }
 
 export const getListTransactionCategoriesUrl = () => {
 

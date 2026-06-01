@@ -1,8 +1,11 @@
 import { Router, type IRouter } from "express";
 import multer from "multer";
 import * as XLSX from "xlsx";
+import Anthropic from "@anthropic-ai/sdk";
 import { db, accountsTable, accountTransactionsTable, transactionCategoriesTable } from "@workspace/db";
-import { eq, and, sql, desc } from "drizzle-orm";
+import { eq, and, sql, desc, isNull, or } from "drizzle-orm";
+
+const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 const router: IRouter = Router();
 const upload = multer({ storage: multer.memoryStorage() });
@@ -303,6 +306,113 @@ router.get("/account-transactions/pending-review", async (_req, res): Promise<vo
     .where(eq(accountTransactionsTable.needsReview, true))
     .orderBy(desc(accountTransactionsTable.operationDate));
   res.json(txs.map(serializeTx));
+});
+
+// ─── GET /api/patrimony ───────────────────────────────────────────────────────
+router.get("/patrimony", async (_req, res): Promise<void> => {
+  const accounts = await db.select().from(accountsTable).orderBy(accountsTable.id);
+  const total = accounts.reduce((s, a) => s + Number(a.currentBalance ?? 0), 0);
+  const byType: Record<string, number> = {};
+  for (const a of accounts) {
+    byType[a.type] = (byType[a.type] ?? 0) + Number(a.currentBalance ?? 0);
+  }
+  res.json({ total, byType, accounts: accounts.map(serializeAccount) });
+});
+
+// ─── POST /api/transactions/classify-ai ──────────────────────────────────────
+router.post("/transactions/classify-ai", async (req, res): Promise<void> => {
+  const { month, account_id } = req.body as { month: string; account_id?: number };
+  if (!month) { res.status(400).json({ error: "month is required" }); return; }
+
+  // Fetch uncategorized transactions for the month
+  const whereClauses = [
+    eq(accountTransactionsTable.month, month),
+    or(isNull(accountTransactionsTable.category), eq(accountTransactionsTable.category, "")),
+  ];
+  if (account_id) whereClauses.push(eq(accountTransactionsTable.accountId, account_id));
+
+  const txs = await db.select().from(accountTransactionsTable)
+    .where(and(...whereClauses))
+    .orderBy(desc(accountTransactionsTable.operationDate))
+    .limit(100);
+
+  if (txs.length === 0) {
+    res.json({ processed: 0, savedDirect: 0, markedReview: 0, skipped: 0 });
+    return;
+  }
+
+  // Fetch all categories for context
+  const cats = await db.select().from(transactionCategoriesTable);
+  const catList = cats.map(c => `  - ${c.category} (grupo: ${c.groupName})`).join("\n");
+
+  // Fetch recent manually-classified transactions as examples
+  const examples = await db.select({
+    concept: accountTransactionsTable.concept,
+    amount: accountTransactionsTable.amount,
+    category: accountTransactionsTable.category,
+    type: accountTransactionsTable.type,
+  }).from(accountTransactionsTable)
+    .where(and(
+      eq(accountTransactionsTable.needsReview, false),
+      sql`${accountTransactionsTable.category} IS NOT NULL AND ${accountTransactionsTable.category} != ''`
+    ))
+    .orderBy(desc(accountTransactionsTable.operationDate))
+    .limit(30);
+
+  const exampleStr = examples.map(e =>
+    `  concepto="${e.concept}" importe=${e.amount} → categoría="${e.category}"`
+  ).join("\n");
+
+  const txListStr = txs.map((t, i) =>
+    `${i}: concepto="${t.concept}" importe=${Number(t.amount)} tipo=${t.type ?? "?"}`
+  ).join("\n");
+
+  const prompt = `Eres un clasificador de transacciones bancarias personales. 
+Clasifica cada transacción en exactamente una de las siguientes categorías:
+${catList}
+
+Ejemplos de clasificaciones ya realizadas:
+${exampleStr || "  (ninguno aún)"}
+
+Transacciones a clasificar (una por línea, formato: índice: concepto importe):
+${txListStr}
+
+Responde SOLO con un JSON array con exactamente ${txs.length} objetos, sin explicaciones ni texto extra. Formato:
+[{"i": 0, "category": "Nómina", "confidence": "alta"}, ...]
+Los valores válidos de confidence son: "alta", "media", "baja".
+Si no estás seguro, usa "baja". Si la categoría no encaja, usa "Sin clasificar".`;
+
+  let classified = 0, savedDirect = 0, markedReview = 0, skipped = 0;
+
+  try {
+    const message = await anthropic.messages.create({
+      model: "claude-haiku-4-5",
+      max_tokens: 8192,
+      messages: [{ role: "user", content: prompt }],
+    });
+
+    const text = message.content[0].type === "text" ? message.content[0].text : "";
+    // Extract JSON array from response
+    const jsonMatch = text.match(/\[[\s\S]*\]/);
+    if (!jsonMatch) throw new Error("No JSON array found in response");
+
+    const results = JSON.parse(jsonMatch[0]) as { i: number; category: string; confidence: string }[];
+
+    for (const r of results) {
+      const tx = txs[r.i];
+      if (!tx || !r.category) { skipped++; continue; }
+      const needsReview = r.confidence !== "alta";
+      await db.update(accountTransactionsTable)
+        .set({ category: r.category, needsReview })
+        .where(eq(accountTransactionsTable.id, tx.id));
+      classified++;
+      if (!needsReview) savedDirect++; else markedReview++;
+    }
+  } catch {
+    skipped = txs.length;
+  }
+
+  res.json({ processed: txs.length, savedDirect, markedReview, skipped });
 });
 
 // ─── GET /api/transaction-categories ─────────────────────────────────────────
