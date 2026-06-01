@@ -540,7 +540,8 @@ export const UploadAccountExtractResponse = zod.object({
  * @summary List transactions across all accounts with optional filters
  */
 export const ListAllAccountTransactionsQueryParams = zod.object({
-  "month": zod.coerce.string().optional(),
+  "from": zod.date().optional().describe('Start date inclusive (YYYY-MM-DD)'),
+  "to": zod.date().optional().describe('End date inclusive (YYYY-MM-DD)'),
   "account_id": zod.coerce.number().optional(),
   "type": zod.enum(['ingreso', 'gasto']).optional(),
   "category": zod.coerce.string().optional()

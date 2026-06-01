@@ -702,11 +702,20 @@ paths:
       tags: [accounts]
       summary: List transactions across all accounts with optional filters
       parameters:
-        - name: month
+        - name: from
           in: query
           required: false
+          description: Start date inclusive (YYYY-MM-DD)
           schema:
             type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          description: End date inclusive (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
         - name: account_id
           in: query
           required: false

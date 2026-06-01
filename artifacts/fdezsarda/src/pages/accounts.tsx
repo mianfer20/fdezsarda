@@ -224,21 +224,21 @@ function PatrimonioTab({ accounts, patrimony, onBalanceSaved, onUploadDone }: {
 function MovimientosTab({ accounts }: { accounts: Account[] }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const prevMonth = (() => {
-    const d = new Date(); d.setMonth(d.getMonth() - 1);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-  })();
+  const today = new Date();
+  const defaultFrom = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-01`;
+  const defaultTo = today.toISOString().slice(0, 10);
 
-  const [month, setMonth] = useState(prevMonth);
+  const [dateFrom, setDateFrom] = useState(defaultFrom);
+  const [dateTo, setDateTo] = useState(defaultTo);
   const [filterAccount, setFilterAccount] = useState<string>("all");
   const [filterType, setFilterType] = useState<string>("all");
   const [filterCategory, setFilterCategory] = useState<string>("all");
-  const months = lastMonths();
 
   const { data: categories } = useListTransactionCategories();
   // Build query params — only include defined filters
   const queryParams = {
-    month,
+    ...(dateFrom ? { from: dateFrom } : {}),
+    ...(dateTo ? { to: dateTo } : {}),
     ...(filterAccount !== "all" ? { account_id: Number(filterAccount) } : {}),
     ...(filterType !== "all" ? { type: filterType as "ingreso" | "gasto" } : {}),
     ...(filterCategory !== "all" ? { category: filterCategory } : {}),
@@ -268,8 +268,10 @@ function MovimientosTab({ accounts }: { accounts: Account[] }) {
   };
 
   const handleClassifyAI = () => {
+    // Derive month from dateFrom for the AI classify endpoint (which still uses month)
+    const aiMonth = dateFrom ? dateFrom.slice(0, 7) : new Date().toISOString().slice(0, 7);
     const aiParams = {
-      month,
+      month: aiMonth,
       ...(filterAccount !== "all" ? { account_id: Number(filterAccount) } : {}),
     };
     classifyAI.mutate({ data: aiParams }, {
@@ -312,13 +314,25 @@ function MovimientosTab({ accounts }: { accounts: Account[] }) {
 
       {/* Filters row */}
       <div className="flex flex-wrap gap-2 items-center">
-        {/* Month */}
-        <Select value={month} onValueChange={setMonth}>
-          <SelectTrigger className="w-36 h-8 text-sm"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {months.map(m => <SelectItem key={m} value={m}>{formatMonth(m)}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        {/* Date range */}
+        <div className="flex items-center gap-1.5">
+          <label className="text-xs text-muted-foreground whitespace-nowrap">Desde</label>
+          <Input
+            type="date"
+            value={dateFrom}
+            onChange={e => setDateFrom(e.target.value)}
+            className="h-8 w-36 text-sm"
+          />
+        </div>
+        <div className="flex items-center gap-1.5">
+          <label className="text-xs text-muted-foreground whitespace-nowrap">Hasta</label>
+          <Input
+            type="date"
+            value={dateTo}
+            onChange={e => setDateTo(e.target.value)}
+            className="h-8 w-36 text-sm"
+          />
+        </div>
 
         {/* Account — only corriente bank accounts */}
         <Select value={filterAccount} onValueChange={setFilterAccount}>

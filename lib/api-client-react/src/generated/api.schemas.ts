@@ -396,7 +396,14 @@ export type UploadAccountExtractBody = {
 };
 
 export type ListAllAccountTransactionsParams = {
-month?: string;
+/**
+ * Start date inclusive (YYYY-MM-DD)
+ */
+from?: string;
+/**
+ * End date inclusive (YYYY-MM-DD)
+ */
+to?: string;
 account_id?: number;
 type?: ListAllAccountTransactionsType;
 category?: string;

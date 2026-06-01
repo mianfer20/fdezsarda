@@ -3,7 +3,7 @@ import multer from "multer";
 import * as XLSX from "xlsx";
 import Anthropic from "@anthropic-ai/sdk";
 import { db, accountsTable, accountTransactionsTable, transactionCategoriesTable } from "@workspace/db";
-import { eq, and, sql, desc, isNull, or } from "drizzle-orm";
+import { eq, and, sql, desc, isNull, or, gte, lte } from "drizzle-orm";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -235,10 +235,11 @@ router.post("/accounts/:id/upload", upload.single("file"), async (req, res): Pro
 
 // ─── GET /api/account-transactions ──────────────────────────────────────────
 router.get("/account-transactions", async (req, res): Promise<void> => {
-  const { month, account_id, type, category } = req.query as Record<string, string>;
+  const { from, to, account_id, type, category } = req.query as Record<string, string>;
 
   const conditions = [
-    ...(month ? [eq(accountTransactionsTable.month, month)] : []),
+    ...(from ? [gte(accountTransactionsTable.operationDate, from)] : []),
+    ...(to ? [lte(accountTransactionsTable.operationDate, to)] : []),
     ...(account_id ? [eq(accountTransactionsTable.accountId, Number(account_id))] : []),
     ...(type ? [eq(accountTransactionsTable.type, type as "ingreso" | "gasto")] : []),
     ...(category ? [eq(accountTransactionsTable.category, category)] : []),
@@ -248,7 +249,7 @@ router.get("/account-transactions", async (req, res): Promise<void> => {
     .from(accountTransactionsTable)
     .where(conditions.length ? and(...conditions) : undefined)
     .orderBy(desc(accountTransactionsTable.operationDate), desc(accountTransactionsTable.id))
-    .limit(500);
+    .limit(1000);
 
   res.json(txs.map(serializeTx));
 });
