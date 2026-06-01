@@ -446,6 +446,181 @@ export const DeleteBankTransactionParams = zod.object({
 
 
 /**
+ * @summary List all accounts with current balance
+ */
+export const ListAccountsResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "type": zod.enum(['corriente', 'bolsa', 'efectivo']),
+  "bank": zod.string().nullish(),
+  "iban": zod.string().nullish(),
+  "holder": zod.string().nullish(),
+  "manual": zod.boolean(),
+  "currentBalance": zod.number(),
+  "createdAt": zod.coerce.date()
+})
+export const ListAccountsResponse = zod.array(ListAccountsResponseItem)
+
+
+/**
+ * @summary Update manual account balance (Bolsa, Efectivo)
+ */
+export const UpdateAccountBalanceParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateAccountBalanceBody = zod.object({
+  "balance": zod.number()
+})
+
+export const UpdateAccountBalanceResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "type": zod.enum(['corriente', 'bolsa', 'efectivo']),
+  "bank": zod.string().nullish(),
+  "iban": zod.string().nullish(),
+  "holder": zod.string().nullish(),
+  "manual": zod.boolean(),
+  "currentBalance": zod.number(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List transactions for an account
+ */
+export const ListAccountTransactionsParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ListAccountTransactionsQueryParams = zod.object({
+  "month": zod.coerce.string().optional(),
+  "category": zod.coerce.string().optional(),
+  "needs_review": zod.coerce.boolean().optional()
+})
+
+export const ListAccountTransactionsResponseItem = zod.object({
+  "id": zod.number(),
+  "accountId": zod.number(),
+  "operationDate": zod.coerce.date(),
+  "valueDate": zod.coerce.date().nullish(),
+  "concept": zod.string(),
+  "amount": zod.number(),
+  "balance": zod.number().nullish(),
+  "type": zod.union([zod.literal('ingreso'),zod.literal('gasto'),zod.literal(null)]).nullish(),
+  "category": zod.string().nullish(),
+  "needsReview": zod.boolean().optional(),
+  "month": zod.string().nullish(),
+  "reference1": zod.string().nullish(),
+  "reference2": zod.string().nullish(),
+  "createdAt": zod.coerce.date()
+})
+export const ListAccountTransactionsResponse = zod.array(ListAccountTransactionsResponseItem)
+
+
+/**
+ * @summary Upload XLS extract and import transactions
+ */
+export const UploadAccountExtractParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UploadAccountExtractBody = zod.object({
+  "file": zod.instanceof(File).optional()
+})
+
+export const UploadAccountExtractResponse = zod.object({
+  "inserted": zod.number(),
+  "skipped": zod.number(),
+  "month": zod.string()
+})
+
+
+/**
+ * @summary Update category and/or needs_review of a transaction
+ */
+export const UpdateAccountTransactionParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateAccountTransactionBody = zod.object({
+  "category": zod.string().optional(),
+  "needsReview": zod.boolean().optional()
+})
+
+export const UpdateAccountTransactionResponse = zod.object({
+  "id": zod.number(),
+  "accountId": zod.number(),
+  "operationDate": zod.coerce.date(),
+  "valueDate": zod.coerce.date().nullish(),
+  "concept": zod.string(),
+  "amount": zod.number(),
+  "balance": zod.number().nullish(),
+  "type": zod.union([zod.literal('ingreso'),zod.literal('gasto'),zod.literal(null)]).nullish(),
+  "category": zod.string().nullish(),
+  "needsReview": zod.boolean().optional(),
+  "month": zod.string().nullish(),
+  "reference1": zod.string().nullish(),
+  "reference2": zod.string().nullish(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Monthly summary of income, expenses and breakdown by category
+ */
+export const GetAccountTransactionsSummaryQueryParams = zod.object({
+  "month": zod.coerce.string().optional(),
+  "account_id": zod.coerce.number().optional()
+})
+
+export const GetAccountTransactionsSummaryResponse = zod.object({
+  "month": zod.string(),
+  "totalIngreso": zod.number(),
+  "totalGasto": zod.number(),
+  "balance": zod.number(),
+  "byCategory": zod.array(zod.object({
+  "category": zod.string().nullable(),
+  "groupName": zod.string().nullable(),
+  "total": zod.number(),
+  "type": zod.string()
+}))
+})
+
+
+/**
+ * @summary All transactions with needs_review=true
+ */
+export const GetAccountTransactionsPendingReviewResponseItem = zod.object({
+  "id": zod.number(),
+  "accountId": zod.number(),
+  "operationDate": zod.coerce.date(),
+  "valueDate": zod.coerce.date().nullish(),
+  "concept": zod.string(),
+  "amount": zod.number(),
+  "balance": zod.number().nullish(),
+  "type": zod.union([zod.literal('ingreso'),zod.literal('gasto'),zod.literal(null)]).nullish(),
+  "category": zod.string().nullish(),
+  "needsReview": zod.boolean().optional(),
+  "month": zod.string().nullish(),
+  "reference1": zod.string().nullish(),
+  "reference2": zod.string().nullish(),
+  "createdAt": zod.coerce.date()
+})
+export const GetAccountTransactionsPendingReviewResponse = zod.array(GetAccountTransactionsPendingReviewResponseItem)
+
+
+/**
+ * @summary List all transaction categories grouped
+ */
+export const ListTransactionCategoriesResponseItem = zod.object({
+  "groupName": zod.string(),
+  "categories": zod.array(zod.string())
+})
+export const ListTransactionCategoriesResponse = zod.array(ListTransactionCategoriesResponseItem)
+
+
+/**
  * @summary Get full dashboard summary
  */
 export const GetDashboardSummaryResponse = zod.object({

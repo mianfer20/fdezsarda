@@ -6,6 +6,7 @@ import {
   CreditCard, 
   CalendarDays, 
   ArrowRightLeft,
+  Landmark,
   Menu
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -24,6 +25,7 @@ export function Layout({ children }: LayoutProps) {
     { name: "Deudas", href: "/deudas", icon: CreditCard },
     { name: "Próximos Pagos", href: "/pagos", icon: CalendarDays },
     { name: "Movimientos", href: "/movimientos", icon: ArrowRightLeft },
+    { name: "Cuentas", href: "/cuentas", icon: Landmark },
   ];
 
   const NavLinks = () => (

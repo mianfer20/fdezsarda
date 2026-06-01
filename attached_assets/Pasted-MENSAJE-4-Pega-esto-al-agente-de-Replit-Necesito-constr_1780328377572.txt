@@ -1,0 +1,131 @@
+MENSAJE 4 — Pega esto al agente de Replit:
+
+Necesito construir el módulo de Cuentas Personales. Es el más complejo de la app. Hazlo en este orden exacto: primero base de datos, luego backend, luego frontend.
+1. BASE DE DATOS — nuevas tablas:
+sqlCREATE TABLE IF NOT EXISTS accounts (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(200) NOT NULL,
+  type VARCHAR(20) CHECK (type IN ('corriente','bolsa','efectivo')) NOT NULL,
+  bank VARCHAR(100),
+  iban VARCHAR(34),
+  holder VARCHAR(200),
+  manual BOOLEAN DEFAULT FALSE,
+  current_balance NUMERIC(14,2) DEFAULT 0,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS transactions (
+  id SERIAL PRIMARY KEY,
+  account_id INTEGER REFERENCES accounts(id) ON DELETE CASCADE,
+  operation_date DATE NOT NULL,
+  value_date DATE,
+  concept TEXT NOT NULL,
+  amount NUMERIC(12,2) NOT NULL,
+  balance NUMERIC(14,2),
+  type VARCHAR(10) CHECK (type IN ('ingreso','gasto')),
+  category VARCHAR(100),
+  needs_review BOOLEAN DEFAULT FALSE,
+  month VARCHAR(7),
+  reference1 VARCHAR(200),
+  reference2 VARCHAR(200),
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS transaction_categories (
+  id SERIAL PRIMARY KEY,
+  group_name VARCHAR(100) NOT NULL,
+  category VARCHAR(100) NOT NULL UNIQUE
+);
+
+INSERT INTO accounts (name, type, bank, iban, holder, manual) VALUES
+  ('Santander Ana', 'corriente', 'Santander', 'ES4700490953352110019491', 'Ana Sarda Manuel de Villena', false),
+  ('Santander Miguel Ángel', 'corriente', 'Santander', 'ES8700490611452210675597', 'Miguel Ángel Fernández Sánchez-Largo', false),
+  ('Sabadell Miguel Ángel', 'corriente', 'Sabadell', 'ES2100812801220006750290', 'Miguel Ángel Fernández Sánchez-Largo', false),
+  ('Bolsa', 'bolsa', NULL, NULL, 'Miguel Ángel Fernández Sánchez-Largo', true),
+  ('Efectivo', 'efectivo', NULL, NULL, 'Miguel Ángel Fernández Sánchez-Largo', true)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO transaction_categories (group_name, category) VALUES
+  ('Ingresos', 'Nómina'),
+  ('Ingresos', 'Alquiler cobrado — Cantalapiedra'),
+  ('Ingresos', 'Alquiler cobrado — Plaza Jazmín'),
+  ('Ingresos', 'Alquiler cobrado — República Argentina'),
+  ('Ingresos', 'Bizum recibido'),
+  ('Ingresos', 'Rendimientos / intereses'),
+  ('Ingresos', 'Otros ingresos'),
+  ('Hogar y vivienda', 'Comunidad de propietarios'),
+  ('Hogar y vivienda', 'Suministros — Bravo Murillo'),
+  ('Hogar y vivienda', 'Suministros — Cantalapiedra'),
+  ('Hogar y vivienda', 'Suministros — Plaza Jazmín'),
+  ('Hogar y vivienda', 'Suministros — República Argentina'),
+  ('Hogar y vivienda', 'Telecomunicaciones'),
+  ('Hogar y vivienda', 'Seguros hogar/vehículo'),
+  ('Hogar y vivienda', 'Impuestos y tasas'),
+  ('Personal y familia', 'Alimentación y supermercado'),
+  ('Personal y familia', 'Salud y farmacia'),
+  ('Personal y familia', 'Educación / colegios'),
+  ('Personal y familia', 'Ocio y entretenimiento'),
+  ('Personal y familia', 'Viajes y vacaciones'),
+  ('Personal y familia', 'Ropa y compras'),
+  ('Personal y familia', 'Bizum enviado'),
+  ('Personal y familia', 'Restaurantes y cafés'),
+  ('Personal de hogar', 'Nómina empleado/a hogar'),
+  ('Personal de hogar', 'Seguridad Social empleado/a'),
+  ('Inversión y finanzas', 'Tarjeta de crédito (liquidación)'),
+  ('Inversión y finanzas', 'Transferencias entre cuentas propias'),
+  ('Inversión y finanzas', 'EXINP / inversiones'),
+  ('Inversión y finanzas', 'Préstamos y devoluciones'),
+  ('Suscripciones', 'Gimnasio Deportivo Cuatro'),
+  ('Suscripciones', 'Otras suscripciones'),
+  ('Otros', 'Donaciones / regalos'),
+  ('Otros', 'Sin clasificar')
+ON CONFLICT DO NOTHING;
+2. BACKEND — rutas /api/accounts:
+
+GET /api/accounts — lista todas las cuentas con su saldo actual
+PATCH /api/accounts/:id/balance — actualiza saldo manual (para Bolsa y Efectivo)
+GET /api/accounts/:id/transactions — lista transacciones de una cuenta, con filtros opcionales ?month=2026-05&category=xxx&needs_review=true
+POST /api/accounts/:id/upload — sube extracto XLS y lo parsea (ver lógica de parseo abajo)
+PATCH /api/transactions/:id — actualiza categoría y/o needs_review de una transacción
+GET /api/transactions/summary — resumen mensual: ingresos, gastos y desglose por categoría. Parámetros opcionales: ?month=2026-05&account_id=1
+GET /api/transactions/pending-review — todas las transacciones con needs_review=true
+GET /api/transaction-categories — lista todas las categorías agrupadas
+
+Lógica de parseo del XLS en POST /api/accounts/:id/upload:
+Usar multer para recibir el fichero. Convertirlo a CSV con child_process ejecutando:
+libreoffice --headless --convert-to csv --outdir /tmp fichero.xls
+Luego parsear el CSV con la lógica siguiente:
+
+Detectar banco por IBAN de la cuenta (account.bank)
+Formato Santander: saltar filas hasta encontrar la que empiece por "FECHA OPERACIÓN". Columnas: fecha_operacion[0], fecha_valor[1], concepto[2], importe[3], saldo[4]. Importe con coma decimal.
+Formato Sabadell: saltar filas hasta encontrar la que empiece por "F. Operativa". Columnas: fecha_operacion[0], concepto[1], fecha_valor[2], importe[3], saldo[4]. Importe con punto decimal.
+Para cada fila: type = amount > 0 ? 'ingreso' : 'gasto', month = YYYY-MM de fecha_operacion
+Actualizar accounts.current_balance con el saldo de la primera fila del extracto
+No insertar duplicados: antes de insertar cada transacción, comprobar si ya existe una con mismo account_id + operation_date + concept + amount
+
+3. FRONTEND — vista Cuentas Personales:
+Panel superior — balance patrimonial:
+
+Tarjetas: saldo de cada cuenta + total consolidado (suma de las 5)
+Las cuentas Bolsa y Efectivo muestran un botón "Actualizar saldo" que abre un input para introducir el nuevo valor
+
+Panel central — subida de extractos:
+
+Una sección por cada cuenta bancaria (las 3 no manuales)
+Botón "Subir extracto XLS" que envía el fichero al endpoint de upload
+Muestra el mes del último extracto cargado y el número de transacciones
+
+Panel inferior — transacciones:
+
+Selector de cuenta y selector de mes
+Tabla de transacciones con columnas: Fecha | Concepto | Importe | Categoría | Revisar
+Las transacciones con needs_review=true aparecen destacadas en amarillo con un selector de categoría inline
+Las ya clasificadas muestran su categoría con opción de editar
+
+Pestaña aparte — Estadísticas:
+
+Selector de mes y cuenta (o "Todas")
+Gráfico de barras: ingresos vs gastos por mes (últimos 6 meses)
+Tabla de desglose por categoría del mes seleccionado
+
+Confirma cada fase (BD, backend, frontend) por separado antes de pasar a la siguiente.

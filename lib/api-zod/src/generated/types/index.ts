@@ -6,6 +6,13 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './account';
+export * from './accountCategorySummary';
+export * from './accountTransaction';
+export * from './accountTransactionsSummary';
+export * from './accountTransactionType';
+export * from './accountTransactionUpdate';
+export * from './accountType';
 export * from './bankTransaction';
 export * from './bankTransactionInput';
 export * from './bankTransactionInputType';
@@ -25,8 +32,10 @@ export * from './document';
 export * from './folder';
 export * from './folderInput';
 export * from './folderUpdate';
+export * from './getAccountTransactionsSummaryParams';
 export * from './getBankTransactionsSummaryParams';
 export * from './healthStatus';
+export * from './listAccountTransactionsParams';
 export * from './listBankTransactionsParams';
 export * from './listBankTransactionsType';
 export * from './listDocumentsParams';
@@ -36,3 +45,7 @@ export * from './moneyToPay';
 export * from './moneyToPayInput';
 export * from './moneyToPaySummary';
 export * from './moneyToPayUpdate';
+export * from './transactionCategoryGroup';
+export * from './updateBalanceInput';
+export * from './uploadAccountExtractBody';
+export * from './uploadResult';

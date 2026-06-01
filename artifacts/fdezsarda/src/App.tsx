@@ -11,6 +11,7 @@ import ModuleDetail from "@/pages/module-detail";
 import Debts from "@/pages/debts";
 import Payments from "@/pages/payments";
 import Transactions from "@/pages/transactions";
+import Accounts from "@/pages/accounts";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -31,6 +32,7 @@ function Router() {
         <Route path="/deudas" component={Debts} />
         <Route path="/pagos" component={Payments} />
         <Route path="/movimientos" component={Transactions} />
+        <Route path="/cuentas" component={Accounts} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

@@ -24,6 +24,8 @@ tags:
     description: Bank transaction tracking
   - name: dashboard
     description: Dashboard summaries
+  - name: accounts
+    description: Personal accounts and transaction tracking
 
 paths:
   /healthz:
@@ -581,6 +583,200 @@ paths:
         "404":
           description: Not found
 
+  # Accounts
+  /accounts:
+    get:
+      operationId: listAccounts
+      tags: [accounts]
+      summary: List all accounts with current balance
+      responses:
+        "200":
+          description: List of accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Account"
+
+  /accounts/{id}/balance:
+    patch:
+      operationId: updateAccountBalance
+      tags: [accounts]
+      summary: Update manual account balance (Bolsa, Efectivo)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBalanceInput"
+      responses:
+        "200":
+          description: Updated account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "404":
+          description: Not found
+
+  /accounts/{id}/transactions:
+    get:
+      operationId: listAccountTransactions
+      tags: [accounts]
+      summary: List transactions for an account
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: month
+          in: query
+          required: false
+          schema:
+            type: string
+            description: "YYYY-MM format"
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: needs_review
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AccountTransaction"
+        "404":
+          description: Not found
+
+  /accounts/{id}/upload:
+    post:
+      operationId: uploadAccountExtract
+      tags: [accounts]
+      summary: Upload XLS extract and import transactions
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadResult"
+        "404":
+          description: Not found
+
+  /account-transactions/{id}:
+    patch:
+      operationId: updateAccountTransaction
+      tags: [accounts]
+      summary: Update category and/or needs_review of a transaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountTransactionUpdate"
+      responses:
+        "200":
+          description: Updated transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountTransaction"
+        "404":
+          description: Not found
+
+  /account-transactions/summary:
+    get:
+      operationId: getAccountTransactionsSummary
+      tags: [accounts]
+      summary: Monthly summary of income, expenses and breakdown by category
+      parameters:
+        - name: month
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: account_id
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Monthly summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountTransactionsSummary"
+
+  /account-transactions/pending-review:
+    get:
+      operationId: getAccountTransactionsPendingReview
+      tags: [accounts]
+      summary: All transactions with needs_review=true
+      responses:
+        "200":
+          description: Pending review transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AccountTransaction"
+
+  /transaction-categories:
+    get:
+      operationId: listTransactionCategories
+      tags: [accounts]
+      summary: List all transaction categories grouped
+      responses:
+        "200":
+          description: Categories grouped
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TransactionCategoryGroup"
+
   # Dashboard
   /dashboard/summary:
     get:
@@ -906,3 +1102,132 @@ components:
           type: integer
         moneyToPayCount:
           type: integer
+
+    Account:
+      type: object
+      required: [id, name, type, manual, currentBalance, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          enum: [corriente, bolsa, efectivo]
+        bank:
+          type: ["string", "null"]
+        iban:
+          type: ["string", "null"]
+        holder:
+          type: ["string", "null"]
+        manual:
+          type: boolean
+        currentBalance:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+
+    UpdateBalanceInput:
+      type: object
+      required: [balance]
+      properties:
+        balance:
+          type: number
+
+    AccountTransaction:
+      type: object
+      required: [id, accountId, operationDate, concept, amount, createdAt]
+      properties:
+        id:
+          type: integer
+        accountId:
+          type: integer
+        operationDate:
+          type: string
+          format: date
+        valueDate:
+          type: ["string", "null"]
+          format: date
+        concept:
+          type: string
+        amount:
+          type: number
+        balance:
+          type: ["number", "null"]
+        type:
+          type: ["string", "null"]
+          enum: [ingreso, gasto, null]
+        category:
+          type: ["string", "null"]
+        needsReview:
+          type: boolean
+        month:
+          type: ["string", "null"]
+        reference1:
+          type: ["string", "null"]
+        reference2:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    AccountTransactionUpdate:
+      type: object
+      properties:
+        category:
+          type: string
+        needsReview:
+          type: boolean
+
+    UploadResult:
+      type: object
+      required: [inserted, skipped, month]
+      properties:
+        inserted:
+          type: integer
+        skipped:
+          type: integer
+        month:
+          type: string
+
+    AccountTransactionsSummary:
+      type: object
+      required: [month, totalIngreso, totalGasto, balance, byCategory]
+      properties:
+        month:
+          type: string
+        totalIngreso:
+          type: number
+        totalGasto:
+          type: number
+        balance:
+          type: number
+        byCategory:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccountCategorySummary"
+
+    AccountCategorySummary:
+      type: object
+      required: [category, groupName, total, type]
+      properties:
+        category:
+          type: ["string", "null"]
+        groupName:
+          type: ["string", "null"]
+        total:
+          type: number
+        type:
+          type: string
+
+    TransactionCategoryGroup:
+      type: object
+      required: [groupName, categories]
+      properties:
+        groupName:
+          type: string
+        categories:
+          type: array
+          items:
+            type: string

@@ -20,6 +20,10 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  Account,
+  AccountTransaction,
+  AccountTransactionUpdate,
+  AccountTransactionsSummary,
   BankTransaction,
   BankTransactionInput,
   BankTransactionUpdate,
@@ -33,8 +37,10 @@ import type {
   Folder,
   FolderInput,
   FolderUpdate,
+  GetAccountTransactionsSummaryParams,
   GetBankTransactionsSummaryParams,
   HealthStatus,
+  ListAccountTransactionsParams,
   ListBankTransactionsParams,
   ListDocumentsParams,
   ListFoldersParams,
@@ -42,7 +48,11 @@ import type {
   MoneyToPay,
   MoneyToPayInput,
   MoneyToPaySummary,
-  MoneyToPayUpdate
+  MoneyToPayUpdate,
+  TransactionCategoryGroup,
+  UpdateBalanceInput,
+  UploadAccountExtractBody,
+  UploadResult
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -2161,6 +2171,630 @@ export const useDeleteBankTransaction = <TError = ErrorType<void>,
       > => {
       return useMutation(getDeleteBankTransactionMutationOptions(options));
     }
+
+export const getListAccountsUrl = () => {
+
+
+
+
+  return `/api/accounts`
+}
+
+/**
+ * @summary List all accounts with current balance
+ */
+export const listAccounts = async ( options?: RequestInit): Promise<Account[]> => {
+
+  return customFetch<Account[]>(getListAccountsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAccountsQueryKey = () => {
+    return [
+    `/api/accounts`
+    ] as const;
+    }
+
+
+export const getListAccountsQueryOptions = <TData = Awaited<ReturnType<typeof listAccounts>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAccounts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAccountsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAccounts>>> = ({ signal }) => listAccounts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAccounts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListAccountsQueryResult = NonNullable<Awaited<ReturnType<typeof listAccounts>>>
+export type ListAccountsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List all accounts with current balance
+ */
+
+export function useListAccounts<TData = Awaited<ReturnType<typeof listAccounts>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAccounts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListAccountsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getUpdateAccountBalanceUrl = (id: number,) => {
+
+
+
+
+  return `/api/accounts/${id}/balance`
+}
+
+/**
+ * @summary Update manual account balance (Bolsa, Efectivo)
+ */
+export const updateAccountBalance = async (id: number,
+    updateBalanceInput: UpdateBalanceInput, options?: RequestInit): Promise<Account> => {
+
+  return customFetch<Account>(getUpdateAccountBalanceUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateBalanceInput,)
+  }
+);}
+
+
+
+
+export const getUpdateAccountBalanceMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAccountBalance>>, TError,{id: number;data: BodyType<UpdateBalanceInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAccountBalance>>, TError,{id: number;data: BodyType<UpdateBalanceInput>}, TContext> => {
+
+const mutationKey = ['updateAccountBalance'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAccountBalance>>, {id: number;data: BodyType<UpdateBalanceInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateAccountBalance(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAccountBalanceMutationResult = NonNullable<Awaited<ReturnType<typeof updateAccountBalance>>>
+    export type UpdateAccountBalanceMutationBody = BodyType<UpdateBalanceInput>
+    export type UpdateAccountBalanceMutationError = ErrorType<void>
+
+    /**
+ * @summary Update manual account balance (Bolsa, Efectivo)
+ */
+export const useUpdateAccountBalance = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAccountBalance>>, TError,{id: number;data: BodyType<UpdateBalanceInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateAccountBalance>>,
+        TError,
+        {id: number;data: BodyType<UpdateBalanceInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateAccountBalanceMutationOptions(options));
+    }
+
+export const getListAccountTransactionsUrl = (id: number,
+    params?: ListAccountTransactionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/accounts/${id}/transactions?${stringifiedParams}` : `/api/accounts/${id}/transactions`
+}
+
+/**
+ * @summary List transactions for an account
+ */
+export const listAccountTransactions = async (id: number,
+    params?: ListAccountTransactionsParams, options?: RequestInit): Promise<AccountTransaction[]> => {
+
+  return customFetch<AccountTransaction[]>(getListAccountTransactionsUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAccountTransactionsQueryKey = (id: number,
+    params?: ListAccountTransactionsParams,) => {
+    return [
+    `/api/accounts/${id}/transactions`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAccountTransactionsQueryOptions = <TData = Awaited<ReturnType<typeof listAccountTransactions>>, TError = ErrorType<void>>(id: number,
+    params?: ListAccountTransactionsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAccountTransactions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAccountTransactionsQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAccountTransactions>>> = ({ signal }) => listAccountTransactions(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAccountTransactions>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListAccountTransactionsQueryResult = NonNullable<Awaited<ReturnType<typeof listAccountTransactions>>>
+export type ListAccountTransactionsQueryError = ErrorType<void>
+
+
+/**
+ * @summary List transactions for an account
+ */
+
+export function useListAccountTransactions<TData = Awaited<ReturnType<typeof listAccountTransactions>>, TError = ErrorType<void>>(
+ id: number,
+    params?: ListAccountTransactionsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAccountTransactions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListAccountTransactionsQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getUploadAccountExtractUrl = (id: number,) => {
+
+
+
+
+  return `/api/accounts/${id}/upload`
+}
+
+/**
+ * @summary Upload XLS extract and import transactions
+ */
+export const uploadAccountExtract = async (id: number,
+    uploadAccountExtractBody: UploadAccountExtractBody, options?: RequestInit): Promise<UploadResult> => {
+    const formData = new FormData();
+if(uploadAccountExtractBody.file !== undefined) {
+ formData.append(`file`, uploadAccountExtractBody.file);
+ }
+
+  return customFetch<UploadResult>(getUploadAccountExtractUrl(id),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body:
+      formData,
+  }
+);}
+
+
+
+
+export const getUploadAccountExtractMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadAccountExtract>>, TError,{id: number;data: BodyType<UploadAccountExtractBody>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadAccountExtract>>, TError,{id: number;data: BodyType<UploadAccountExtractBody>}, TContext> => {
+
+const mutationKey = ['uploadAccountExtract'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadAccountExtract>>, {id: number;data: BodyType<UploadAccountExtractBody>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  uploadAccountExtract(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadAccountExtractMutationResult = NonNullable<Awaited<ReturnType<typeof uploadAccountExtract>>>
+    export type UploadAccountExtractMutationBody = BodyType<UploadAccountExtractBody>
+    export type UploadAccountExtractMutationError = ErrorType<void>
+
+    /**
+ * @summary Upload XLS extract and import transactions
+ */
+export const useUploadAccountExtract = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadAccountExtract>>, TError,{id: number;data: BodyType<UploadAccountExtractBody>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof uploadAccountExtract>>,
+        TError,
+        {id: number;data: BodyType<UploadAccountExtractBody>},
+        TContext
+      > => {
+      return useMutation(getUploadAccountExtractMutationOptions(options));
+    }
+
+export const getUpdateAccountTransactionUrl = (id: number,) => {
+
+
+
+
+  return `/api/account-transactions/${id}`
+}
+
+/**
+ * @summary Update category and/or needs_review of a transaction
+ */
+export const updateAccountTransaction = async (id: number,
+    accountTransactionUpdate: AccountTransactionUpdate, options?: RequestInit): Promise<AccountTransaction> => {
+
+  return customFetch<AccountTransaction>(getUpdateAccountTransactionUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      accountTransactionUpdate,)
+  }
+);}
+
+
+
+
+export const getUpdateAccountTransactionMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAccountTransaction>>, TError,{id: number;data: BodyType<AccountTransactionUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAccountTransaction>>, TError,{id: number;data: BodyType<AccountTransactionUpdate>}, TContext> => {
+
+const mutationKey = ['updateAccountTransaction'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAccountTransaction>>, {id: number;data: BodyType<AccountTransactionUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateAccountTransaction(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAccountTransactionMutationResult = NonNullable<Awaited<ReturnType<typeof updateAccountTransaction>>>
+    export type UpdateAccountTransactionMutationBody = BodyType<AccountTransactionUpdate>
+    export type UpdateAccountTransactionMutationError = ErrorType<void>
+
+    /**
+ * @summary Update category and/or needs_review of a transaction
+ */
+export const useUpdateAccountTransaction = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAccountTransaction>>, TError,{id: number;data: BodyType<AccountTransactionUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateAccountTransaction>>,
+        TError,
+        {id: number;data: BodyType<AccountTransactionUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateAccountTransactionMutationOptions(options));
+    }
+
+export const getGetAccountTransactionsSummaryUrl = (params?: GetAccountTransactionsSummaryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/account-transactions/summary?${stringifiedParams}` : `/api/account-transactions/summary`
+}
+
+/**
+ * @summary Monthly summary of income, expenses and breakdown by category
+ */
+export const getAccountTransactionsSummary = async (params?: GetAccountTransactionsSummaryParams, options?: RequestInit): Promise<AccountTransactionsSummary> => {
+
+  return customFetch<AccountTransactionsSummary>(getGetAccountTransactionsSummaryUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAccountTransactionsSummaryQueryKey = (params?: GetAccountTransactionsSummaryParams,) => {
+    return [
+    `/api/account-transactions/summary`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAccountTransactionsSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getAccountTransactionsSummary>>, TError = ErrorType<unknown>>(params?: GetAccountTransactionsSummaryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAccountTransactionsSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAccountTransactionsSummaryQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAccountTransactionsSummary>>> = ({ signal }) => getAccountTransactionsSummary(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAccountTransactionsSummary>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAccountTransactionsSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getAccountTransactionsSummary>>>
+export type GetAccountTransactionsSummaryQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Monthly summary of income, expenses and breakdown by category
+ */
+
+export function useGetAccountTransactionsSummary<TData = Awaited<ReturnType<typeof getAccountTransactionsSummary>>, TError = ErrorType<unknown>>(
+ params?: GetAccountTransactionsSummaryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAccountTransactionsSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAccountTransactionsSummaryQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetAccountTransactionsPendingReviewUrl = () => {
+
+
+
+
+  return `/api/account-transactions/pending-review`
+}
+
+/**
+ * @summary All transactions with needs_review=true
+ */
+export const getAccountTransactionsPendingReview = async ( options?: RequestInit): Promise<AccountTransaction[]> => {
+
+  return customFetch<AccountTransaction[]>(getGetAccountTransactionsPendingReviewUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAccountTransactionsPendingReviewQueryKey = () => {
+    return [
+    `/api/account-transactions/pending-review`
+    ] as const;
+    }
+
+
+export const getGetAccountTransactionsPendingReviewQueryOptions = <TData = Awaited<ReturnType<typeof getAccountTransactionsPendingReview>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAccountTransactionsPendingReview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAccountTransactionsPendingReviewQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAccountTransactionsPendingReview>>> = ({ signal }) => getAccountTransactionsPendingReview({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAccountTransactionsPendingReview>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAccountTransactionsPendingReviewQueryResult = NonNullable<Awaited<ReturnType<typeof getAccountTransactionsPendingReview>>>
+export type GetAccountTransactionsPendingReviewQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary All transactions with needs_review=true
+ */
+
+export function useGetAccountTransactionsPendingReview<TData = Awaited<ReturnType<typeof getAccountTransactionsPendingReview>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAccountTransactionsPendingReview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAccountTransactionsPendingReviewQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListTransactionCategoriesUrl = () => {
+
+
+
+
+  return `/api/transaction-categories`
+}
+
+/**
+ * @summary List all transaction categories grouped
+ */
+export const listTransactionCategories = async ( options?: RequestInit): Promise<TransactionCategoryGroup[]> => {
+
+  return customFetch<TransactionCategoryGroup[]>(getListTransactionCategoriesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListTransactionCategoriesQueryKey = () => {
+    return [
+    `/api/transaction-categories`
+    ] as const;
+    }
+
+
+export const getListTransactionCategoriesQueryOptions = <TData = Awaited<ReturnType<typeof listTransactionCategories>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listTransactionCategories>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListTransactionCategoriesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTransactionCategories>>> = ({ signal }) => listTransactionCategories({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listTransactionCategories>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListTransactionCategoriesQueryResult = NonNullable<Awaited<ReturnType<typeof listTransactionCategories>>>
+export type ListTransactionCategoriesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List all transaction categories grouped
+ */
+
+export function useListTransactionCategories<TData = Awaited<ReturnType<typeof listTransactionCategories>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listTransactionCategories>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListTransactionCategoriesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 
 export const getGetDashboardSummaryUrl = () => {
 

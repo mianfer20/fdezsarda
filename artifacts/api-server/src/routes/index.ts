@@ -7,6 +7,7 @@ import debtorsRouter from "./debtors";
 import moneyToPayRouter from "./moneytopay";
 import bankTransactionsRouter from "./bankTransactions";
 import dashboardRouter from "./dashboard";
+import accountsRouter from "./accounts";
 
 const router: IRouter = Router();
 
@@ -18,5 +19,6 @@ router.use(debtorsRouter);
 router.use(moneyToPayRouter);
 router.use(bankTransactionsRouter);
 router.use(dashboardRouter);
+router.use(accountsRouter);
 
 export default router;

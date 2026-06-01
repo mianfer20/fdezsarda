@@ -224,6 +224,102 @@ export interface DashboardSummary {
   moneyToPayCount?: number;
 }
 
+export type AccountType = typeof AccountType[keyof typeof AccountType];
+
+
+export const AccountType = {
+  corriente: 'corriente',
+  bolsa: 'bolsa',
+  efectivo: 'efectivo',
+} as const;
+
+export interface Account {
+  id: number;
+  name: string;
+  type: AccountType;
+  /** @nullable */
+  bank?: string | null;
+  /** @nullable */
+  iban?: string | null;
+  /** @nullable */
+  holder?: string | null;
+  manual: boolean;
+  currentBalance: number;
+  createdAt: string;
+}
+
+export interface UpdateBalanceInput {
+  balance: number;
+}
+
+/**
+ * @nullable
+ */
+export type AccountTransactionType = typeof AccountTransactionType[keyof typeof AccountTransactionType] | null;
+
+
+export const AccountTransactionType = {
+  ingreso: 'ingreso',
+  gasto: 'gasto',
+} as const;
+
+export interface AccountTransaction {
+  id: number;
+  accountId: number;
+  operationDate: string;
+  /** @nullable */
+  valueDate?: string | null;
+  concept: string;
+  amount: number;
+  /** @nullable */
+  balance?: number | null;
+  /** @nullable */
+  type?: AccountTransactionType;
+  /** @nullable */
+  category?: string | null;
+  needsReview?: boolean;
+  /** @nullable */
+  month?: string | null;
+  /** @nullable */
+  reference1?: string | null;
+  /** @nullable */
+  reference2?: string | null;
+  createdAt: string;
+}
+
+export interface AccountTransactionUpdate {
+  category?: string;
+  needsReview?: boolean;
+}
+
+export interface UploadResult {
+  inserted: number;
+  skipped: number;
+  month: string;
+}
+
+export interface AccountCategorySummary {
+  /** @nullable */
+  category: string | null;
+  /** @nullable */
+  groupName: string | null;
+  total: number;
+  type: string;
+}
+
+export interface AccountTransactionsSummary {
+  month: string;
+  totalIngreso: number;
+  totalGasto: number;
+  balance: number;
+  byCategory: AccountCategorySummary[];
+}
+
+export interface TransactionCategoryGroup {
+  groupName: string;
+  categories: string[];
+}
+
 export type ListFoldersParams = {
 moduleSlug?: string;
 /**
@@ -262,5 +358,23 @@ export type GetBankTransactionsSummaryParams = {
  * YYYY-MM format
  */
 month?: string;
+};
+
+export type ListAccountTransactionsParams = {
+/**
+ * YYYY-MM format
+ */
+month?: string;
+category?: string;
+needs_review?: boolean;
+};
+
+export type UploadAccountExtractBody = {
+  file?: Blob;
+};
+
+export type GetAccountTransactionsSummaryParams = {
+month?: string;
+account_id?: number;
 };
 
