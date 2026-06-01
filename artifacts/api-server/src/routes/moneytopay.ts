@@ -21,7 +21,8 @@ router.get("/moneytopay/summary", async (_req, res): Promise<void> => {
       total: sql<number>`COALESCE(SUM(${moneyToPayTable.amount}::numeric), 0)`,
       count: sql<number>`COUNT(*)`,
     })
-    .from(moneyToPayTable);
+    .from(moneyToPayTable)
+    .where(sql`EXTRACT(YEAR FROM ${moneyToPayTable.date}::date) = EXTRACT(YEAR FROM CURRENT_DATE)`);
   res.json(GetMoneyToPaySummaryResponse.parse({
     total: Number(summary?.total ?? 0),
     count: Number(summary?.count ?? 0),
@@ -29,7 +30,7 @@ router.get("/moneytopay/summary", async (_req, res): Promise<void> => {
 });
 
 router.get("/moneytopay", async (_req, res): Promise<void> => {
-  const items = await db.select().from(moneyToPayTable).orderBy(moneyToPayTable.date);
+  const items = await db.select().from(moneyToPayTable).orderBy(sql`${moneyToPayTable.date} DESC`);
   res.json(ListMoneyToPayResponse.parse(items.map(i => ({
     ...i,
     amount: Number(i.amount),

@@ -1,13 +1,17 @@
 import { useListModules, getListModulesQueryKey } from "@workspace/api-client-react";
 import { Link } from "wouter";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FolderOpen } from "lucide-react";
+
+const DOCUMENTARY_SLUGS = new Set(["personal", "viajes", "exinp", "activos"]);
 
 export default function Modules() {
   const { data: modules, isLoading } = useListModules({
     query: { queryKey: getListModulesQueryKey() }
   });
+
+  const visibleModules = modules?.filter(m => DOCUMENTARY_SLUGS.has(m.slug)) ?? [];
 
   return (
     <div className="space-y-6">
@@ -18,7 +22,7 @@ export default function Modules() {
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {isLoading ? (
-          Array(6).fill(0).map((_, i) => (
+          Array(4).fill(0).map((_, i) => (
             <Card key={i} className="h-[120px]">
               <CardHeader>
                 <Skeleton className="h-6 w-[150px]" />
@@ -26,7 +30,7 @@ export default function Modules() {
             </Card>
           ))
         ) : (
-          modules?.map((mod) => (
+          visibleModules.map((mod) => (
             <Link key={mod.id} href={`/modulos/${mod.slug}`}>
               <Card className="hover-elevate cursor-pointer transition-all border-l-4 border-l-primary hover:border-l-accent">
                 <CardHeader className="flex flex-row items-center gap-4">
