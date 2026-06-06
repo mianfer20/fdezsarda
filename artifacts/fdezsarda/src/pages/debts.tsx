@@ -79,6 +79,15 @@ function DebtorDetail({
       )
     : [];
 
+  // Compute saldo vivo from live movements (prestamo = +, devolucion = -)
+  // This stays in sync after adding movements without needing a re-render from the parent prop.
+  const saldoVivo = movements
+    ? movements.reduce(
+        (sum, m) => sum + (m.type === "prestamo" ? m.amount : -m.amount),
+        0
+      )
+    : debtor.saldoVivo;
+
   const handleAdd = () => {
     if (!form.amount || Number(form.amount) <= 0 || !form.date) return;
     createMovement.mutate(
@@ -139,10 +148,10 @@ function DebtorDetail({
             <p className="text-sm text-muted-foreground">Saldo vivo</p>
             <p
               className={`text-2xl font-bold ${
-                debtor.saldoVivo > 0 ? "text-destructive" : "text-green-600"
+                saldoVivo > 0 ? "text-destructive" : "text-green-600"
               }`}
             >
-              {formatCurrency(debtor.saldoVivo)}
+              {formatCurrency(saldoVivo)}
             </p>
           </div>
           <Button onClick={() => setIsMovementOpen(true)}>
