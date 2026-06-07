@@ -1,13 +1,40 @@
+import { useState } from "react";
 import { useGetDashboardSummary, getGetDashboardSummaryQueryKey } from "@workspace/api-client-react";
 import { formatCurrency } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowDownIcon, ArrowUpIcon, CreditCard, FileText, FolderOpen } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ArrowDownIcon, ArrowUpIcon, CreditCard, FileText, Download } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Dashboard() {
+  const { toast } = useToast();
   const { data: summary, isLoading } = useGetDashboardSummary({
     query: { queryKey: getGetDashboardSummaryQueryKey() }
   });
+  const [exporting, setExporting] = useState(false);
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const res = await fetch(`${import.meta.env.BASE_URL}api/export`.replace(/\/\//g, "/"));
+      if (!res.ok) throw new Error("Error en la respuesta del servidor");
+      const blob = await res.blob();
+      const date = new Date().toISOString().slice(0, 10);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `fdezsarda_export_${date}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast({ title: "Error al exportar", description: "No se pudo descargar el fichero.", variant: "destructive" });
+    } finally {
+      setExporting(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -98,6 +125,20 @@ export default function Dashboard() {
             </p>
           </CardContent>
         </Card>
+      </div>
+
+      {/* Export button — bottom right, discrete */}
+      <div className="flex justify-end pt-4">
+        <Button
+          variant="outline"
+          size="sm"
+          className="text-muted-foreground hover:text-foreground gap-2"
+          onClick={handleExport}
+          disabled={exporting}
+        >
+          <Download className="h-4 w-4" />
+          {exporting ? "Exportando…" : "Exportar datos"}
+        </Button>
       </div>
     </div>
   );
